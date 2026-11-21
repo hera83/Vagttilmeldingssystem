@@ -17,6 +17,18 @@ public class UserCookieEvents(IUserRepository userRepository) : CookieAuthentica
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return;
+        }
+
+        // Navn og administratorrolle ændres uden ny security stamp (profilen gemmes, eller administratoren retter brugeren).
+        // Cookien laves om ud fra databasen, så "Velkommen, …" og menuen viser det nye navn med det samme,
+        // og en fjernet admin-rettighed virker fra næste request.
+        var principal = context.Principal!;
+        if (principal.FindFirstValue(UserClaimTypes.DisplayName) != user.DisplayName
+            || principal.IsInRole(UserClaimTypes.AdminRole) != user.IsAdmin)
+        {
+            context.ReplacePrincipal(UserPrincipalFactory.Create(user));
+            context.ShouldRenew = true;
         }
     }
 }

@@ -90,6 +90,41 @@ public class EmailTests : IClassFixture<WebAppFactory>
     }
 
     [Fact]
+    public async Task Invitation_NavnetStaarOgsaaPaaMinProfil()
+    {
+        var email = NewEmail();
+        var link = await InviteAsync(email, "Ida Invitation");
+        using var browser = _factory.CreateBrowser();
+        await SetPasswordAsync(browser, link, "SetPassword", NewPassword);
+        await browser.LoginAsync(email, NewPassword);
+
+        Assert.Contains("Velkommen, Ida Invitation", await browser.GetHtmlAsync("/"));
+        Assert.Matches("name=\"FullName\" value=\"Ida Invitation\"", await browser.GetHtmlAsync("/Profile"));
+    }
+
+    [Theory]
+    [InlineData("abcdef", true)]
+    [InlineData("abcde", false)]
+    public async Task Invitation_AdgangskodeSkalKunVaereMindst6Tegn(string password, bool accepted)
+    {
+        var email = NewEmail();
+        var link = await InviteAsync(email);
+        using var browser = _factory.CreateBrowser();
+        Assert.Contains("Mindst 6 tegn.", await browser.GetHtmlAsync(link));
+
+        var response = await SetPasswordAsync(browser, link, "SetPassword", password);
+        if (!accepted)
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Contains("Adgangskoden skal være mindst 6 tegn.", await response.Content.ReadAsStringAsync());
+            return;
+        }
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        await browser.LoginAsync(email, password);
+    }
+
+    [Fact]
     public async Task Invitationslink_KanKunBrugesEnGang()
     {
         var email = NewEmail();

@@ -184,4 +184,45 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Der findes allerede en bruger med denne e-mail.", await response.Content.ReadAsStringAsync());
     }
+
+    [Fact]
+    public async Task NyProfil_UdfyldesMedBrugerensNavn()
+    {
+        var user = await _factory.CreateUserAsync($"navn-{Guid.NewGuid():N}@test.local", displayName: "Ida Invitation");
+        using var client = _factory.CreateBrowser();
+        await client.LoginAsync(user.UserName, WebAppFactory.UserPassword);
+
+        Assert.Contains("Velkommen, Ida Invitation", await client.GetHtmlAsync("/"));
+        Assert.Matches("name=\"FullName\" value=\"Ida Invitation\"", await client.GetHtmlAsync("/Profile"));
+    }
+
+    [Fact]
+    public async Task NyProfil_EmailSomNavn_UdfyldesIkke()
+    {
+        // Den første administrator (og testbrugere) har e-mailen som navn. Det er ikke et navn.
+        var (client, _) = await NewUserAsync();
+        Assert.Matches("name=\"FullName\" value=\"\"", await client.GetHtmlAsync("/Profile"));
+    }
+
+    [Fact]
+    public async Task GemProfil_GiverBrugerenSammeNavn()
+    {
+        var user = await _factory.CreateUserAsync($"navn-{Guid.NewGuid():N}@test.local", displayName: "Mette");
+        using var client = _factory.CreateBrowser();
+        await client.LoginAsync(user.UserName, WebAppFactory.UserPassword);
+
+        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile());
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        var account = await _factory.WithServiceAsync<web.Repositories.Users.Interfaces.IUserRepository, web.Repositories.Users.Dtos.UserDto?>(
+            r => r.GetByIdAsync(user.Id));
+        Assert.Equal("Mette Hansen", account!.DisplayName);
+
+        // Samme session: forsiden og menuen viser det nye navn uden nyt login.
+        Assert.Contains("Velkommen, Mette Hansen", await client.GetHtmlAsync("/"));
+
+        using var admin = _factory.CreateBrowser();
+        await admin.LoginAsync(WebAppFactory.AdminUserName, WebAppFactory.AdminPassword);
+        Assert.Contains("Mette Hansen", await admin.GetHtmlAsync("/Users"));
+    }
 }

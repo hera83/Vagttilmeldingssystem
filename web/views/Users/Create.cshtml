@@ -32,7 +32,7 @@
         <div class="field">
             <label asp-for="Password"></label>
             <input asp-for="Password" autocomplete="new-password" />
-            <span class="help">Kun hvis du ikke sender invitation. Mindst 12 tegn. Giv den videre på en sikker måde.</span>
+            <span class="help">Kun hvis du ikke sender invitation. Mindst @PasswordRules.MinimumLength tegn. Giv den videre på en sikker måde.</span>
             <span asp-validation-for="Password"></span>
         </div>
 

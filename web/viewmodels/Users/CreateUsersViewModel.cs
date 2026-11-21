@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using web.Infrastructure.Authentication;
 
 namespace web.ViewModels.Users;
 
@@ -21,7 +22,7 @@ public class CreateUsersViewModel
 
     /// <summary>Kun når der ikke sendes invitation. Controlleren fjerner kravet, når SendInvitation er valgt.</summary>
     [Required(ErrorMessage = "Skriv en adgangskode, eller vælg Send invitation på e-mail.")]
-    [StringLength(200, MinimumLength = 12, ErrorMessage = "Adgangskoden skal være mindst {2} tegn.")]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength, ErrorMessage = "Adgangskoden skal være mindst {2} tegn.")]
     [DataType(DataType.Password)]
     [Display(Name = "Adgangskode")]
     public string Password { get; set; } = string.Empty;

@@ -22,6 +22,9 @@ public interface IUserRepository
     /// <summary>Ændrer brugernavnet (e-mailen). Skifter SecurityStamp, så brugeren skal logge ind med den nye e-mail.</summary>
     Task<ChangeUserNameResult> ChangeUserNameAsync(Guid id, string newUserName, CancellationToken cancellationToken = default);
 
+    /// <summary>Ændrer brugerens navn (det samme navn som profilens fulde navn). Skifter ikke SecurityStamp. false, hvis brugeren ikke findes.</summary>
+    Task<bool> SetDisplayNameAsync(Guid id, string displayName, CancellationToken cancellationToken = default);
+
     Task<bool> SetPasswordAsync(Guid id, string newPassword, CancellationToken cancellationToken = default);
 
     Task<UserDto?> ChangePasswordAsync(Guid id, string currentPassword, string newPassword, CancellationToken cancellationToken = default);

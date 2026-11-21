@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using web.Infrastructure.Authentication;
 
 namespace web.ViewModels.Account;
 
@@ -10,7 +11,7 @@ public class ChangePasswordAccountViewModel
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Skriv en ny adgangskode.")]
-    [StringLength(200, MinimumLength = 12, ErrorMessage = "Adgangskoden skal være mindst {2} tegn.")]
+    [StringLength(PasswordRules.MaximumLength, MinimumLength = PasswordRules.MinimumLength, ErrorMessage = "Adgangskoden skal være mindst {2} tegn.")]
     [DataType(DataType.Password)]
     [Display(Name = "Ny adgangskode")]
     public string NewPassword { get; set; } = string.Empty;

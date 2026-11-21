@@ -1,4 +1,6 @@
 using web.Managers.Members.Dtos;
+using web.Repositories.Profiles.Dtos;
+using web.Repositories.Users.Dtos;
 
 namespace web.Managers.Members.Interfaces;
 
@@ -7,6 +9,18 @@ public interface IMemberManager
     Task<List<MemberDto>> GetMembersAsync(CancellationToken cancellationToken = default);
 
     Task<MemberDetailsDto?> GetMemberAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gemmer brugerens egen profil og giver brugeren samme navn som profilens fulde navn,
+    /// så forsiden, menuen, administratorens lister og mails viser det.
+    /// </summary>
+    Task<ProfileDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Administratoren retter en bruger: e-mail (brugernavn), navn, administrator og aktiv. Har brugeren en profil,
+    /// får profilens fulde navn samme navn.
+    /// </summary>
+    Task<UpdateMemberResultDto> UpdateMemberAsync(Guid userId, string userName, UpdateUserDto dto, CancellationToken cancellationToken = default);
 
     /// <summary>Sletter brugeren (og profilen), men kun hvis brugeren aldrig har haft vagter.</summary>
     Task<DeleteMemberResult> DeleteMemberAsync(Guid userId, CancellationToken cancellationToken = default);

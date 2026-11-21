@@ -117,6 +117,19 @@ public class UserRepository(WebDbContext dbContext) : IUserRepository
         return ChangeUserNameResult.Success;
     }
 
+    public async Task<bool> SetDisplayNameAsync(Guid id, string displayName, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        if (entity is null)
+        {
+            return false;
+        }
+
+        entity.DisplayName = displayName.Trim();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> SetPasswordAsync(Guid id, string newPassword, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);

@@ -12,6 +12,9 @@ public interface IProfileRepository
 
     Task<ProfileDto> SaveAsync(Guid userId, SaveProfileDto dto, CancellationToken cancellationToken = default);
 
+    /// <summary>Sætter profilens fulde navn (det samme navn som brugerens). Opretter ingen profil. false, hvis brugeren ikke har en.</summary>
+    Task<bool> SetFullNameAsync(Guid userId, string fullName, CancellationToken cancellationToken = default);
+
     /// <summary>Slår e-mail-beskeder til/fra. Opretter en (tom) profil, hvis brugeren ikke har en.</summary>
     Task SetEmailNotificationsAsync(Guid userId, bool enabled, CancellationToken cancellationToken = default);
 

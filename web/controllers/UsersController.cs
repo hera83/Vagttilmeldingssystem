@@ -120,32 +120,26 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
             return View(model);
         }
 
-        // E-mailen (brugernavnet) ændres for sig, så "findes allerede" kan vises ved feltet.
-        var userNameResult = await userRepository.ChangeUserNameAsync(id, model.UserName, cancellationToken);
-        if (userNameResult == ChangeUserNameResult.Taken)
+        // Navnet sættes også på brugerens profil, så det er det samme navn begge steder.
+        var result = await memberManager.UpdateMemberAsync(id, model.UserName, model.ToUpdateUserDto(), cancellationToken);
+        if (result.Status == UpdateMemberStatus.UserNameTaken)
         {
             ModelState.AddModelError(nameof(model.UserName), "Der findes allerede en bruger med denne e-mail.");
             return View(model);
         }
 
-        if (userNameResult == ChangeUserNameResult.NotFound)
-        {
-            return NotFound();
-        }
-
-        var updated = await userRepository.UpdateAsync(id, model.ToUpdateUserDto(), cancellationToken);
-        if (updated is null)
+        if (result.Status == UpdateMemberStatus.NotFound || result.User is not { } updated)
         {
             return NotFound();
         }
 
         // Ny e-mail på egen konto giver ny security stamp: log ind igen, så administratoren ikke bliver smidt ud.
-        if (isCurrentUser && userNameResult == ChangeUserNameResult.Success)
+        if (isCurrentUser && result.UserNameChanged)
         {
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, UserPrincipalFactory.Create(updated));
         }
 
-        TempData["Success"] = userNameResult == ChangeUserNameResult.Success
+        TempData["Success"] = result.UserNameChanged
             ? $"Brugeren {updated.DisplayName} er gemt. Brugeren skal fremover logge ind med {updated.UserName}."
             : $"Brugeren {updated.DisplayName} er gemt.";
         return RedirectToAction(nameof(Index));

@@ -10,7 +10,9 @@ namespace web.ViewModels.Profile;
 
 public static class ProfileViewModelMapper
 {
-    public static IndexProfileViewModel ToIndexProfileViewModel(this ProfileDto? profile, string email)
+    /// <param name="email">Brugerens e-mail (brugernavnet), kun til visning.</param>
+    /// <param name="accountName">Brugerens navn (fx fra invitationen). Står i Fulde navn, indtil profilen har et navn.</param>
+    public static IndexProfileViewModel ToIndexProfileViewModel(this ProfileDto? profile, string email, string? accountName = null)
     {
         var model = profile is null
             ? new IndexProfileViewModel()
@@ -26,6 +28,14 @@ public static class ProfileViewModelMapper
                 ChildClass = profile.ChildClass,
                 EmailNotifications = profile.EmailNotifications
             };
+
+        // Samme navn som brugeren: navnet fra invitationen står i feltet, indtil brugeren har gemt profilen.
+        // E-mailen er ikke et navn (den første administrator har e-mailen som navn), så den udfyldes ikke.
+        if (string.IsNullOrWhiteSpace(model.FullName) && !string.IsNullOrWhiteSpace(accountName)
+            && !string.Equals(accountName.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            model.FullName = accountName.Trim();
+        }
 
         model.FillDisplayFields(email, profile?.IsComplete == true);
         return model;

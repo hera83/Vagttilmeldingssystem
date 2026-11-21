@@ -12,6 +12,7 @@
 | `IsCompleteAsync(Guid userId)` | `true`, hvis profilen findes og alle påkrævede felter er udfyldt. Bruges til at spærre tilmelding. |
 | `GetCompleteUserIdsAsync()` | Id'er på alle brugere med komplet profil (til lister). |
 | `SaveAsync(Guid userId, SaveProfileDto dto)` | Opretter eller opdaterer brugerens profil og returnerer den. Rører ikke `EmailNotifications`. |
+| `SetFullNameAsync(Guid userId, string fullName)` | Sætter **Fulde navn**, når administratoren retter brugerens navn (via `MemberManager.UpdateMemberAsync`). Opretter ingen profil. `false`, hvis der ingen profil er. |
 | `SetEmailNotificationsAsync(Guid userId, bool enabled)` | Slår e-mail-beskeder (frigivelser, bekræftelser, påmindelser) til/fra. Opretter en tom profil, hvis der ingen er. |
 | `GetEmailNotificationsAsync(Guid userId)` | Er e-mail-beskeder slået til? `true` uden profil (standard). |
 | `DeleteAsync(Guid userId)` | Sletter profilen (anonymisering). |
@@ -23,3 +24,4 @@
 - Databasen har `CHECK` på `TivoliSheets` (0–2) og `DrinkTickets` (0–50). Et forkert tal giver en `DbUpdateException`, så validér i ViewModel'en først.
 - `ShirtSize` skal være en af værdierne i `ShirtSizes.All`.
 - Persondata: profiler må kun vises for ejeren og for administratorer.
+- `FullName` er det samme navn som brugerens `DisplayName`. Gem profilen via `IMemberManager.SaveProfileAsync`, så kontoens navn følger med. Har profilen intet navn endnu, viser **Min profil** kontoens navn (fra invitationen).

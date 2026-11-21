@@ -87,7 +87,7 @@ Docker sætter projektnavnet foran, fx `vagttilmeldingssystem_web_app_dbs`. Se d
 | Nøgle | Udfyld med | Påkrævet | Secret |
 |---|---|---|---|
 | `Users__InitialAdmin__UserName` | Administratorens e-mailadresse. Brugernavne i systemet er altid e-mailadresser. | Ja | Nej |
-| `Users__InitialAdmin__Password` | En midlertidig adgangskode på mindst 12 tegn, fx fra `openssl rand -base64 18`. | Ja | **Ja** |
+| `Users__InitialAdmin__Password` | En midlertidig adgangskode på mindst 6 tegn, fx fra `openssl rand -base64 18`. | Ja | **Ja** |
 
 Administratoren oprettes kun ved første opstart, når der endnu ingen brugere er. Skift adgangskoden efter første login, og fjern derefter `Users__InitialAdmin__Password` fra `.env`.
 
@@ -154,7 +154,7 @@ Alle værdier er eksempler. Erstat dem med jeres egne.
 
 ```dotenv
 Users__InitialAdmin__UserName=admin@skolen.dk
-Users__InitialAdmin__Password='<midlertidig-adgangskode-på-mindst-12-tegn>'
+Users__InitialAdmin__Password='<midlertidig-adgangskode-på-mindst-6-tegn>'
 
 Push__PublicKey=<offentlig-nøgle-fra-generate-vapid-keys>
 Push__PrivateKey=<privat-nøgle-fra-generate-vapid-keys>
@@ -301,7 +301,7 @@ server {
 
 **Første login**
 1. Åbn `https://<jeres-domæne>/`, og log ind med `Users__InitialAdmin__UserName` og `Users__InitialAdmin__Password`.
-2. Skift adgangskoden under **Skift adgangskode** (mindst 12 tegn).
+2. Skift adgangskoden under **Skift adgangskode** (mindst 6 tegn).
 3. Fjern `Users__InitialAdmin__Password` fra `.env`, og kør `docker compose up -d`.
 4. Opret forældrene under **Brugere** → **Opret bruger** med **Send invitation på e-mail**. De vælger selv adgangskode via linket i mailen.
 
@@ -376,7 +376,7 @@ docker compose start web
      "Users": {
        "InitialAdmin": {
          "UserName": "admin@vagttilmelding.local",
-         "Password": "<lokal-adgangskode-på-mindst-12-tegn>"
+         "Password": "<lokal-adgangskode-på-mindst-6-tegn>"
        }
      },
      "Mail": {

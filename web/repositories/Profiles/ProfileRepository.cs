@@ -43,6 +43,19 @@ public class ProfileRepository(WebDbContext dbContext) : IProfileRepository
         return entity.ToDto();
     }
 
+    public async Task<bool> SetFullNameAsync(Guid userId, string fullName, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Profiles.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+        if (entity is null)
+        {
+            return false;
+        }
+
+        entity.FullName = fullName.Trim();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task SetEmailNotificationsAsync(Guid userId, bool enabled, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.Profiles.FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);

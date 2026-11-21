@@ -5,7 +5,9 @@ using web.Repositories.Notifications.Interfaces;
 using web.Repositories.PasswordTokens.Interfaces;
 using web.Repositories.PushSubscriptions.Interfaces;
 using web.Services.Push;
+using web.Repositories.Profiles.Dtos;
 using web.Repositories.Profiles.Interfaces;
+using web.Repositories.Users.Dtos;
 using web.Repositories.Users.Interfaces;
 
 namespace web.Managers.Members;
@@ -59,6 +61,48 @@ public class MemberManager(
                 LastSuccessAt = x.LastSuccessAt
             }).ToList(),
             Notifications = await notificationRepository.GetForUserAsync(userId, ExportNotificationLimit, cancellationToken)
+        };
+    }
+
+    public async Task<ProfileDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, CancellationToken cancellationToken = default)
+    {
+        var profile = await profileRepository.SaveAsync(userId, dto, cancellationToken);
+
+        // Brugerens navn og profilens fulde navn er det samme navn (FullName er påkrævet i formularen).
+        if (!string.IsNullOrWhiteSpace(profile.FullName))
+        {
+            await userRepository.SetDisplayNameAsync(userId, profile.FullName, cancellationToken);
+        }
+
+        return profile;
+    }
+
+    public async Task<UpdateMemberResultDto> UpdateMemberAsync(Guid userId, string userName, UpdateUserDto dto, CancellationToken cancellationToken = default)
+    {
+        // E-mailen (brugernavnet) ændres for sig, så "findes allerede" kan vises ved feltet.
+        var userNameResult = await userRepository.ChangeUserNameAsync(userId, userName, cancellationToken);
+        switch (userNameResult)
+        {
+            case ChangeUserNameResult.Taken:
+                return new UpdateMemberResultDto { Status = UpdateMemberStatus.UserNameTaken };
+            case ChangeUserNameResult.NotFound:
+                return new UpdateMemberResultDto { Status = UpdateMemberStatus.NotFound };
+        }
+
+        var updated = await userRepository.UpdateAsync(userId, dto, cancellationToken);
+        if (updated is null)
+        {
+            return new UpdateMemberResultDto { Status = UpdateMemberStatus.NotFound };
+        }
+
+        // Samme navn på profilen, hvis brugeren har en. Uden profil viser "Min profil" navnet herfra.
+        await profileRepository.SetFullNameAsync(userId, updated.DisplayName, cancellationToken);
+
+        return new UpdateMemberResultDto
+        {
+            Status = UpdateMemberStatus.Updated,
+            User = updated,
+            UserNameChanged = userNameResult == ChangeUserNameResult.Success
         };
     }
 

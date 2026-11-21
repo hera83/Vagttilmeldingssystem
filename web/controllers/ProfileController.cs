@@ -18,7 +18,7 @@ public class ProfileController(IProfileRepository profileRepository, IMemberMana
         }
 
         var profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken);
-        return View(profile.ToIndexProfileViewModel(User.Identity?.Name ?? string.Empty));
+        return View(profile.ToIndexProfileViewModel(User.Identity?.Name ?? string.Empty, User.FindFirst(UserClaimTypes.DisplayName)?.Value));
     }
 
     [HttpPost]
@@ -36,7 +36,8 @@ public class ProfileController(IProfileRepository profileRepository, IMemberMana
             return View(model);
         }
 
-        await profileRepository.SaveAsync(userId, model.ToSaveProfileDto(), cancellationToken);
+        // Brugerens navn følger med, så forsiden og menuen viser samme navn som profilen.
+        await memberManager.SaveProfileAsync(userId, model.ToSaveProfileDto(), cancellationToken);
         TempData["Success"] = "Din profil er gemt.";
         return RedirectToAction(nameof(Index));
     }
