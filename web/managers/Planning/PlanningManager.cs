@@ -7,9 +7,11 @@ using web.Managers.Planning.Interfaces;
 using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Events.Dtos;
 using web.Repositories.Events.Interfaces;
+using web.Repositories.Groups.Interfaces;
 using web.Repositories.Profiles.Interfaces;
 using web.Repositories.Shifts.Dtos;
 using web.Repositories.Shifts.Interfaces;
+using web.Repositories.Users.Interfaces;
 
 namespace web.Managers.Planning;
 
@@ -18,6 +20,8 @@ public class PlanningManager(
     IShiftRepository shiftRepository,
     IAssignmentRepository assignmentRepository,
     IProfileRepository profileRepository,
+    IGroupRepository groupRepository,
+    IUserRepository userRepository,
     IShiftUpdatesNotifier notifier,
     NotificationSignal notificationSignal) : IPlanningManager
 {
@@ -29,12 +33,65 @@ public class PlanningManager(
         var events = await eventRepository.SearchAsync(search, cancellationToken);
         var counts = (await shiftRepository.GetStatusCountsAsync(events.Select(x => x.Id), cancellationToken))
             .ToDictionary(x => x.EventId);
+        var audiences = (await eventRepository.GetAudienceSummariesAsync(events.Select(x => x.Id).ToList(), cancellationToken))
+            .ToDictionary(x => x.EventId);
         return events.Select(x => new EventListItemDto
         {
             Event = x,
             DraftCount = counts.GetValueOrDefault(x.Id)?.DraftCount ?? 0,
-            OpenCount = counts.GetValueOrDefault(x.Id)?.OpenCount ?? 0
+            OpenCount = counts.GetValueOrDefault(x.Id)?.OpenCount ?? 0,
+            Audience = audiences.GetValueOrDefault(x.Id)
         }).ToList();
+    }
+
+    public async Task<EventAudienceOptionsDto> GetAudienceOptionsAsync(CancellationToken cancellationToken = default) => new()
+    {
+        Groups = await groupRepository.GetAllAsync(cancellationToken),
+        Users = (await userRepository.GetAllAsync(cancellationToken))
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.DisplayName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(x => new EventAudienceUserOptionDto { Id = x.Id, DisplayName = x.DisplayName, UserName = x.UserName })
+            .ToList()
+    };
+
+    public Task<EventDto> CreateEventAsync(CreateEventDto dto, CancellationToken cancellationToken = default) =>
+        // En ny begivenhed har ingen vagter, så der er ingen åbne sider at give besked.
+        eventRepository.CreateAsync(dto, cancellationToken);
+
+    public async Task<EventDto?> UpdateEventAsync(Guid eventId, UpdateEventDto dto, CancellationToken cancellationToken = default)
+    {
+        // Målgruppen før og efter: null = alle brugere. Kun en ændring af, hvem der må se begivenheden, giver et signal.
+        var before = await eventRepository.GetAudienceUserIdsAsync(eventId, cancellationToken);
+        var updated = await eventRepository.UpdateAsync(eventId, dto, cancellationToken);
+        if (updated is null)
+        {
+            return null;
+        }
+
+        var after = await eventRepository.GetAudienceUserIdsAsync(eventId, cancellationToken);
+        var changed = (before is null) != (after is null) || (before is not null && after is not null && !before.ToHashSet().SetEquals(after));
+        if (changed && !updated.IsArchived)
+        {
+            var open = (await shiftRepository.GetByEventIdAsync(eventId, cancellationToken: cancellationToken))
+                .Where(x => x.Status == ShiftStatus.Open)
+                .Select(x => x.Id)
+                .ToList();
+            if (open.Count > 0)
+            {
+                // Dem, der fik adgang, skal se vagterne, og dem, der mistede den, skal ikke længere se dem.
+                // Der sendes ingen ny push eller e-mail: kun frigivelsen giver beskeder.
+                await notifier.PublishAsync(new ShiftUpdate
+                {
+                    EventId = eventId,
+                    ShiftIds = open,
+                    IsPublic = true,
+                    AlsoNotifyEveryone = before is null,
+                    AlsoNotifyUserIds = before ?? []
+                }, cancellationToken);
+            }
+        }
+
+        return updated;
     }
 
     public async Task<OpenShiftsResultDto> OpenShiftsAsync(Guid eventId, IReadOnlyCollection<Guid> shiftIds, Guid openedByUserId, CancellationToken cancellationToken = default)
@@ -74,6 +131,7 @@ public class PlanningManager(
         return new EventOverviewDto
         {
             Event = item,
+            Audience = (await eventRepository.GetAudienceSummariesAsync([eventId], cancellationToken)).FirstOrDefault(),
             Shifts = statusFilter is null ? shifts : shifts.Where(x => x.Status == statusFilter).ToList(),
             DraftCount = shifts.Count(x => x.Status == ShiftStatus.Draft),
             OpenCount = shifts.Count(x => x.Status == ShiftStatus.Open),

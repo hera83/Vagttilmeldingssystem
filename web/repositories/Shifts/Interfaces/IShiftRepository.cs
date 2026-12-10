@@ -19,7 +19,7 @@ public interface IShiftRepository
     /// Til forældrene: kun åbne vagter i ikke-arkiverede begivenheder, der ikke er startet endnu, sorteret efter starttid.
     /// Filtreringen sker i selve forespørgslen, så kladder aldrig forlader databasen (krav K10).
     /// </summary>
-    Task<List<OpenShiftDto>> GetOpenAsync(DateTime nowUtc, CancellationToken cancellationToken = default);
+    Task<List<OpenShiftDto>> GetOpenAsync(DateTime nowUtc, Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Frigivelser, der endnu ikke er sendt beskeder om (åbne vagter med OpenNotifiedAt = null), grupperet pr. begivenhed og OpenedAt.

@@ -44,6 +44,8 @@
             <span asp-validation-for="Description"></span>
         </div>
 
+        <partial name="_EventAudiencePartial" model="Model" />
+
         <div class="form-actions">
             <button type="submit" class="btn btn-primary"><icon name="check" />Gem</button>
             <a class="btn btn-ghost" asp-action="Details" asp-route-id="@Model.Id">Annuller</a>

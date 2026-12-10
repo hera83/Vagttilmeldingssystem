@@ -39,9 +39,9 @@ public class ShiftRepository(WebDbContext dbContext) : IShiftRepository
             .ToDictionaryAsync(x => x.Id, x => x.EventId, cancellationToken);
     }
 
-    public Task<List<OpenShiftDto>> GetOpenAsync(DateTime nowUtc, CancellationToken cancellationToken = default) =>
+    public Task<List<OpenShiftDto>> GetOpenAsync(DateTime nowUtc, Guid userId, CancellationToken cancellationToken = default) =>
         (from s in dbContext.Shifts.AsNoTracking()
-         join e in dbContext.Events on s.EventId equals e.Id
+         join e in dbContext.EventsVisibleTo(userId) on s.EventId equals e.Id
          where s.Status == ShiftStatus.Open && !e.IsArchived && s.StartUtc > nowUtc
          orderby s.StartUtc, s.Title
          select new OpenShiftDto

@@ -28,9 +28,21 @@ public class AssignmentRepository(WebDbContext dbContext) : IAssignmentRepositor
                 from s in dbContext.Shifts
                 join e in dbContext.Events on s.EventId equals e.Id
                 where ids.Contains(s.Id)
-                select new { s.Id, s.Capacity, s.Status, s.StartUtc, EventArchived = e.IsArchived })
+                select new { s.Id, s.EventId, s.Capacity, s.Status, s.StartUtc, EventArchived = e.IsArchived })
             .ToListAsync(cancellationToken);
         var now = DateTime.UtcNow;
+
+        // Brugerens egen tilmelding kræver også, at begivenheden er til brugeren (målgruppen). Admins tildeling
+        // (OnlyOpen = false) er uafhængig af målgruppen. Opslaget sker i samme transaktion som tildelingen.
+        var visibleEventIds = new HashSet<Guid>();
+        if (dto.OnlyOpen)
+        {
+            var eventIds = shifts.Select(x => x.EventId).Distinct().ToList();
+            visibleEventIds = (await dbContext.EventsVisibleTo(dto.UserId)
+                .Where(e => eventIds.Contains(e.Id))
+                .Select(e => e.Id)
+                .ToListAsync(cancellationToken)).ToHashSet();
+        }
 
         var activeCounts = await dbContext.Assignments
             .Where(a => ids.Contains(a.ShiftId) && a.IsActive)
@@ -48,7 +60,7 @@ public class AssignmentRepository(WebDbContext dbContext) : IAssignmentRepositor
             var shift = shifts.FirstOrDefault(x => x.Id == id);
             AssignFailureReason? reason =
                 shift is null ? AssignFailureReason.NotFound
-                : dto.OnlyOpen && (shift.Status != ShiftStatus.Open || shift.EventArchived || shift.StartUtc <= now) ? AssignFailureReason.NotOpen
+                : dto.OnlyOpen && (shift.Status != ShiftStatus.Open || shift.EventArchived || shift.StartUtc <= now || !visibleEventIds.Contains(shift.EventId)) ? AssignFailureReason.NotOpen
                 : alreadyMine.Contains(id) ? AssignFailureReason.AlreadyAssigned
                 : activeCounts.GetValueOrDefault(id) >= shift.Capacity ? AssignFailureReason.Full
                 : null;

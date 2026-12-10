@@ -24,7 +24,7 @@ public class EnrollmentManager(
 {
     public async Task<AvailableOverviewDto> GetAvailableAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var open = await shiftRepository.GetOpenAsync(DateTime.UtcNow, cancellationToken);
+        var open = await shiftRepository.GetOpenAsync(DateTime.UtcNow, userId, cancellationToken);
         var taken = await assignmentRepository.GetActiveCountsAsync(open.Select(x => x.Id), cancellationToken);
         var mine = (await assignmentRepository.GetActiveForUserAsync(userId, cancellationToken)).Select(x => x.ShiftId).ToHashSet();
 

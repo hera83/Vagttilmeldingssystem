@@ -31,6 +31,7 @@ else
                 <tr>
                     <th scope="col">Gruppe</th>
                     <th scope="col">Medlemmer</th>
+                    <th scope="col">Begivenheder</th>
                     <th scope="col"><span class="visually-hidden">Handlinger</span></th>
                 </tr>
             </thead>
@@ -40,11 +41,12 @@ else
                     <tr>
                         <td class="cell-main"><a asp-action="Members" asp-route-id="@group.Id"><strong>@group.Name</strong></a></td>
                         <td data-label="Medlemmer">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</td>
+                        <td data-label="Begivenheder">@(group.EventCount == 0 ? "Ingen" : group.EventCount == 1 ? "1 begivenhed" : $"{group.EventCount} begivenheder")</td>
                         <td class="actions">
                             <a class="btn btn-ghost btn-sm" asp-action="Members" asp-route-id="@group.Id" title="Medlemmer"><icon name="user-plus" /><span class="btn-label">Medlemmer</span><span class="visually-hidden"> i @group.Name</span></a>
                             <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@group.Id" title="Omdøb"><icon name="edit" /><span class="btn-label">Omdøb</span><span class="visually-hidden"> @group.Name</span></a>
                             <form asp-action="Delete" asp-route-id="@group.Id" method="post" data-confirm-title="Slet gruppe"
-                                  data-confirm="Vil du slette gruppen @group.Name? @(group.MemberCount == 0 ? "" : $"De {group.MemberCount} medlemmer fjernes fra gruppen, men brugerne bliver ikke slettet. ")Det kan ikke fortrydes.">
+                                  data-confirm="Vil du slette gruppen @group.Name? @(group.MemberCount == 0 ? "" : $"De {group.MemberCount} medlemmer fjernes fra gruppen, men brugerne bliver ikke slettet. ")@(group.EventCount == 0 ? "" : $"Gruppen fjernes fra {(group.EventCount == 1 ? "1 begivenhed" : $"{group.EventCount} begivenheder")}. En begivenhed, der kun var til udvalgte, bliver ikke åben for alle, men kan så kun ses af dem, der stadig er valgt. ")Det kan ikke fortrydes.">
                                 <button type="submit" class="btn btn-danger btn-sm" title="Slet"><icon name="trash" /><span class="btn-label">Slet</span><span class="visually-hidden"> @group.Name</span></button>
                             </form>
                         </td>

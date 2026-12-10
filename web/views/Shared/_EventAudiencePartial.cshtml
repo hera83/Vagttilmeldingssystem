@@ -1,0 +1,68 @@
+@model web.ViewModels.Events.EventFormViewModel
+@using web.Data.Models
+@using web.ViewModels.Groups
+@* Målgruppen i formularerne Opret og Ret begivenhed. Uden JavaScript er begge lister altid synlige; site.js skjuler dem,
+   når "Alle brugere" er valgt, og giver søgning og en optælling. *@
+<fieldset class="field audience" data-audience>
+    <legend>@Html.DisplayNameFor(m => m.Audience)</legend>
+    <div class="choice-list">
+        <label class="choice">
+            <input type="radio" asp-for="Audience" id="Audience_Everyone" value="@EventAudience.Everyone" data-audience-radio />
+            <span class="choice-main">
+                <strong>Alle brugere</strong>
+                <span class="muted small">Alle kan se de åbne vagter og tilmelde sig.</span>
+            </span>
+        </label>
+        <label class="choice">
+            <input type="radio" asp-for="Audience" id="Audience_Selected" value="@EventAudience.Selected" data-audience-radio />
+            <span class="choice-main">
+                <strong>Udvalgte grupper og brugere</strong>
+                <span class="muted small">Kun de valgte kan se de åbne vagter og tilmelde sig. Andre ser ikke begivenheden.</span>
+            </span>
+        </label>
+    </div>
+    <span asp-validation-for="GroupIds"></span>
+
+    <div class="audience-selected" data-audience-selected>
+        <p class="help">Sæt kryds ved de grupper og brugere, begivenheden er til. Medlemmer, der kommer med i en valgt gruppe senere, kan også se den.</p>
+
+        @if (Model.GroupOptions.Count == 0)
+        {
+            <strong>Grupper</strong>
+            <p class="help">Der er ingen grupper endnu. <a asp-controller="Groups" asp-action="Create">Opret en gruppe</a>, fx 6A, hvis hele klasser skal kunne vælges.</p>
+        }
+        else
+        {
+            <partial name="_GroupChoicesPartial" model="new GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds)" />
+        }
+
+        <div class="audience-users">
+            <strong id="audience-users-title">Enkelte brugere</strong>
+            @if (Model.UserOptions.Count == 0)
+            {
+                <p class="help">Der er ingen aktive brugere.</p>
+            }
+            else
+            {
+                <div class="audience-search" data-audience-search hidden>
+                    <label for="audience-filter" class="visually-hidden">Find en bruger</label>
+                    <input id="audience-filter" type="search" placeholder="Find en bruger …" autocomplete="off" />
+                </div>
+                <div class="choice-list choice-list-scroll" role="group" aria-labelledby="audience-users-title">
+                    @foreach (var user in Model.UserOptions)
+                    {
+                        <label class="choice" data-audience-user data-search="@((user.DisplayName + " " + user.UserName).ToLowerInvariant())">
+                            <input type="checkbox" name="UserIds" value="@user.Id" checked="@Model.UserIds.Contains(user.Id)" />
+                            <span class="choice-main">
+                                <strong>@user.DisplayName</strong>
+                                <span class="muted small">@user.UserName</span>
+                            </span>
+                        </label>
+                    }
+                </div>
+                <p class="help" data-audience-empty hidden>Ingen brugere matcher søgningen.</p>
+            }
+        </div>
+        <p class="help" data-audience-count aria-live="polite"></p>
+    </div>
+</fieldset>

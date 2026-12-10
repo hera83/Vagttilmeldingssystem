@@ -13,6 +13,7 @@ public class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(x => x.Name).HasMaxLength(200);
         builder.Property(x => x.Description).HasMaxLength(2000);
         builder.Property(x => x.Location).HasMaxLength(200);
+        builder.Property(x => x.Audience).HasConversion<string>().HasMaxLength(20).HasDefaultValue(EventAudience.Everyone);
         builder.HasIndex(x => new { x.IsArchived, x.StartDate });
     }
 }

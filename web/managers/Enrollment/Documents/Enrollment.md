@@ -8,10 +8,10 @@
 ## Metoder
 | Metode | Beskrivelse |
 |---|---|
-| `GetAvailableAsync(Guid userId)` | Åbne vagter i ikke-arkiverede begivenheder, der ikke er startet, med `Taken`, `Free` og `IsMine`, plus om profilen er komplet. Aldrig kladder. |
-| `EnrollAsync(Guid userId, IReadOnlyCollection<Guid> shiftIds)` | `NothingSelected`, `ProfileIncomplete` (serveren håndhæver K02), `Conflict` (med fejl pr. vagt, ingen oprettet) eller `Success`. Går gennem bookingkernen med `OnlyOpen = true` og `Source = Self`. |
+| `GetAvailableAsync(Guid userId)` | Åbne vagter i ikke-arkiverede begivenheder, der ikke er startet og er til brugeren (målgruppen: alle, eller brugeren er valgt eller i en valgt gruppe), med `Taken`, `Free` og `IsMine`, plus om profilen er komplet. Aldrig kladder. |
+| `EnrollAsync(Guid userId, IReadOnlyCollection<Guid> shiftIds)` | `NothingSelected`, `ProfileIncomplete` (serveren håndhæver K02), `Conflict` (med fejl pr. vagt; også når en vagt hører til en begivenhed, der ikke er til brugeren, ingen oprettet) eller `Success`. Går gennem bookingkernen med `OnlyOpen = true` og `Source = Self`. |
 | `GetHomeAsync(Guid userId)` | Profilstatus, næste vagt, antal kommende vagter og antal åbne vagter med ledige pladser. |
 
 ## Faldgruber
-- Fejl kan pege på vagter, brugeren ikke må se (fx en kladdes id i en manipuleret POST). Vis kun titler på vagter, der står i `GetAvailableAsync`. Ellers vises en generel tekst.
+- Fejl kan pege på vagter, brugeren ikke må se (fx en kladdes eller en skjult begivenheds vagt-id i en manipuleret POST). Vis kun titler på vagter, der står i `GetAvailableAsync`. Ellers vises en generel tekst.
 - Tallene fra `GetAvailableAsync` er kun til visning. Kun bookingkernen afgør, om der er plads.

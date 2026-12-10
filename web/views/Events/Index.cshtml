@@ -70,6 +70,10 @@ else
                         {
                             <span class="badge badge-neutral"><icon name="archive" />Arkiveret</span>
                         }
+                        @if (item.AudienceText is not null)
+                        {
+                            <span class="badge badge-neutral"><icon name="users" />Kun @item.AudienceText</span>
+                        }
                         @if (item.DraftCount > 0)
                         {
                             <span class="badge badge-draft"><icon name="eye-off" />@item.DraftCount @(item.DraftCount == 1 ? "kladde" : "kladder")</span>

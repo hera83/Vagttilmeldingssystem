@@ -3,6 +3,7 @@ using web.Infrastructure.Notifications;
 using web.Managers.Notifications.Dtos;
 using web.Managers.Notifications.Interfaces;
 using web.Repositories.Assignments.Interfaces;
+using web.Repositories.Events.Interfaces;
 using web.Repositories.Notifications.Dtos;
 using web.Repositories.Notifications.Interfaces;
 using web.Repositories.PushSubscriptions.Dtos;
@@ -26,6 +27,7 @@ namespace web.Managers.Notifications;
 public class NotificationManager(
     IShiftRepository shiftRepository,
     IAssignmentRepository assignmentRepository,
+    IEventRepository eventRepository,
     INotificationRepository notificationRepository,
     IPushSubscriptionRepository pushSubscriptionRepository,
     IPushService pushService,
@@ -125,13 +127,20 @@ public class NotificationManager(
         foreach (var batch in batches)
         {
             var current = batch.AvailableCount > 0 && now - batch.OpenedAt <= OpenedMaxAge;
-            if (current && recipients.Count > 0)
+
+            // Er begivenheden til udvalgte grupper og brugere, får kun de beskeden (null = alle brugere).
+            // Medlemskaberne slås op nu, så en bruger, der er meldt ud af gruppen siden, ikke får besked.
+            var audience = current ? (await eventRepository.GetAudienceUserIdsAsync(batch.EventId, cancellationToken))?.ToHashSet() : null;
+            var batchRecipients = audience is null ? recipients : recipients.Where(audience.Contains).ToList();
+            var batchEmailRecipients = audience is null ? emailRecipients : emailRecipients.Where(audience.Contains).ToList();
+
+            if (current && batchRecipients.Count > 0)
             {
                 // Generisk tekst: kun begivenhedens navn og antal åbne vagter. Ingen persondata og aldrig kladder (krav K10).
                 var title = "Nye vagter er åbne";
                 var body = $"{batch.EventName}: {batch.AvailableCount} {(batch.AvailableCount == 1 ? "vagt er åben" : "vagter er åbne")} for tilmelding. Først til mølle.";
                 var url = $"/Signup?eventId={batch.EventId}";
-                queued += await notificationRepository.CreateManyAsync(recipients.Select(userId => new CreateNotificationDto
+                queued += await notificationRepository.CreateManyAsync(batchRecipients.Select(userId => new CreateNotificationDto
                 {
                     UserId = userId,
                     Channel = NotificationChannel.Push,
@@ -144,10 +153,10 @@ public class NotificationManager(
                 }).ToList(), cancellationToken);
             }
 
-            if (current && emailRecipients.Count > 0)
+            if (current && batchEmailRecipients.Count > 0)
             {
                 var mail = MailTemplates.ShiftsOpened(batch.EventName, batch.AvailableCount, appLinks.TryAbsolute($"/Signup?eventId={batch.EventId}"));
-                queued += await notificationRepository.CreateManyAsync(emailRecipients.Select(userId => new CreateNotificationDto
+                queued += await notificationRepository.CreateManyAsync(batchEmailRecipients.Select(userId => new CreateNotificationDto
                 {
                     UserId = userId,
                     Channel = NotificationChannel.Email,

@@ -15,6 +15,20 @@ public class WebDbContext(DbContextOptions<WebDbContext> options) : DbContext(op
     public DbSet<PasswordToken> PasswordTokens => Set<PasswordToken>();
     public DbSet<Group> Groups => Set<Group>();
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
+    public DbSet<EventGroup> EventGroups => Set<EventGroup>();
+    public DbSet<EventUser> EventUsers => Set<EventUser>();
+
+    /// <summary>
+    /// Begivenheder, som brugeren må se: dem til alle, og dem hvor brugeren er valgt som enkeltperson
+    /// eller er medlem af en valgt gruppe. Medlemskab slås op i selve forespørgslen, så en ny gruppe-
+    /// eller brugerændring virker med det samme. Bruges kun øverst i en forespørgsel (join eller Where).
+    /// </summary>
+    public IQueryable<Event> EventsVisibleTo(Guid userId) =>
+        Events.Where(e =>
+            e.Audience == EventAudience.Everyone ||
+            EventUsers.Any(eu => eu.EventId == e.Id && eu.UserId == userId) ||
+            EventGroups.Any(eg => eg.EventId == e.Id &&
+                GroupMembers.Any(gm => gm.GroupId == eg.GroupId && gm.UserId == userId)));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

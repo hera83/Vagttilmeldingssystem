@@ -1,3 +1,5 @@
+using web.Data.Models;
+
 namespace web.Repositories.Events.Dtos;
 
 public class EventDto
@@ -9,5 +11,8 @@ public class EventDto
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
     public bool IsArchived { get; set; }
+
+    /// <summary>Hvem begivenheden er til. Hvilke grupper og brugere, der er valgt, læses med <c>GetAudienceAsync</c>.</summary>
+    public EventAudience Audience { get; set; }
     public DateTime CreatedAt { get; set; }
 }

@@ -1,6 +1,7 @@
 using web.Managers.Members.Dtos;
 using web.Managers.Members.Interfaces;
 using web.Repositories.Assignments.Interfaces;
+using web.Repositories.Events.Interfaces;
 using web.Repositories.Groups.Dtos;
 using web.Repositories.Groups.Interfaces;
 using web.Repositories.Notifications.Interfaces;
@@ -22,6 +23,7 @@ public class MemberManager(
     INotificationRepository notificationRepository,
     IPasswordTokenRepository passwordTokenRepository,
     IGroupRepository groupRepository,
+    IEventRepository eventRepository,
     TimeProvider timeProvider) : IMemberManager
 {
     public const int ExportNotificationLimit = 500;
@@ -39,6 +41,7 @@ public class MemberManager(
         await notificationRepository.DeletePendingForUserAsync(userId, cancellationToken);
         await passwordTokenRepository.DeleteUnusedForUserAsync(userId, cancellationToken);
         await groupRepository.DeleteMembershipsForUserAsync(userId, cancellationToken);
+        await eventRepository.DeleteUserSelectionsAsync(userId, cancellationToken);
         await userRepository.AnonymizeAsync(userId, cancellationToken);
         return AnonymizeMemberResult.Anonymized;
     }
@@ -58,6 +61,7 @@ public class MemberManager(
             Profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken),
             EmailNotifications = await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken),
             Groups = await groupRepository.GetMembershipsForUserAsync(userId, cancellationToken),
+            SelectedEvents = await eventRepository.GetSelectedEventNamesForUserAsync(userId, cancellationToken),
             Assignments = await assignmentRepository.GetHistoryForUserAsync(userId, cancellationToken),
             Devices = (await pushSubscriptionRepository.GetByUserIdAsync(userId, cancellationToken)).Select(x => new MemberDeviceDto
             {

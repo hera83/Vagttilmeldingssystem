@@ -6,7 +6,7 @@
 <div class="page-header">
     <div>
         <h1>Opret begivenhed</h1>
-        <p>Begivenheden er kun synlig for administratorer. Forældrene ser først vagterne, når du åbner for tilmelding.</p>
+        <p>Begivenheden er kun synlig for administratorer. Forældrene ser først vagterne, når du åbner for tilmelding, og kun hvis begivenheden er til dem.</p>
     </div>
 </div>
 
@@ -45,6 +45,8 @@
             <textarea asp-for="Description" rows="4"></textarea>
             <span asp-validation-for="Description"></span>
         </div>
+
+        <partial name="_EventAudiencePartial" model="Model" />
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary"><icon name="check" />Opret begivenhed</button>

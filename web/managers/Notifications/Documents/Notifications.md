@@ -3,7 +3,7 @@
 **Formål:** Køen af udgående beskeder: hvad der lægges i køen (frigivelser, testbeskeder) og afsendelsen pr. kanal (push nu, e-mail fra step 11). Push-abonnementer for brugerens egne enheder.
 **Brug det når:** noget skal have besked uden for siden (push/e-mail), eller når en bruger slår push til/fra.
 **Brug det ikke til:** live-opdatering af åbne sider (det er `IShiftUpdatesNotifier` i `infrastructure/Realtime/`).
-**Bruger:** `IShiftRepository`, `INotificationRepository`, `IPushSubscriptionRepository`, `IPushService`, `NotificationSignal`, `TimeProvider`.
+**Bruger:** `IShiftRepository`, `IEventRepository` (målgruppen), `INotificationRepository`, `IPushSubscriptionRepository`, `IPushService`, `NotificationSignal`, `TimeProvider`.
 **Kaldes af:** `NotificationWorker` (kø) og `PushController` (abonnementer og testbesked).
 
 ## Metoder
@@ -13,7 +13,7 @@
 | `SubscribeAsync(Guid userId, SubscribePushDto dto)` | Gemmer enhedens abonnement. `InvalidEndpoint`, hvis adressen ikke er en kendt push-tjeneste (`PushEndpoints`), `PushDisabled`, hvis push ikke er sat op. |
 | `UnsubscribeAsync(Guid userId, string endpoint)` | Sletter brugerens eget abonnement. |
 | `QueueTestAsync(Guid userId)` | Lægger en testbesked i køen (højst én pr. minut via `DedupKey`) og vækker workeren. `NoDevices`/`PushDisabled`. |
-| `QueueOpenedShiftsAsync()` | Finder frigivelser uden beskeder (`Shifts.OpenNotifiedAt = null`), lægger én generisk besked pr. aktiv bruger med abonnement i køen og markerer vagterne. Frigivelser ældre end 24 timer, eller hvor ingen vagter længere kan tilmeldes, markeres uden beskeder. |
+| `QueueOpenedShiftsAsync()` | Finder frigivelser uden beskeder (`Shifts.OpenNotifiedAt = null`), lægger én generisk besked pr. aktiv bruger med abonnement i køen og markerer vagterne. Er begivenheden til udvalgte grupper og brugere, får kun de beskeden (medlemskab slås op nu; push og e-mail). Frigivelser ældre end 24 timer, eller hvor ingen vagter længere kan tilmeldes, markeres uden beskeder. |
 | `SendDueAsync()` | Sender op til `BatchSize` (100) ventende beskeder. Push: til alle brugerens enheder; udløbne abonnementer slettes; fejl giver op til 3 forsøg (efter 1 og 5 minutter), derefter `Failed`. |
 
 ## Regler

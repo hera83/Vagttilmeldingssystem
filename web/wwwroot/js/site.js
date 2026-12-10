@@ -242,4 +242,49 @@
     if (invalid.length > 0 && !document.activeElement.closest('.validation-summary-errors')) {
         invalid[0].focus();
     }
+
+    // Målgruppen på en begivenhed (_EventAudiencePartial): lister over grupper og brugere vises kun ved "Udvalgte grupper og
+    // brugere", brugerlisten kan søges, og antallet af valgte vises. Uden JavaScript er alt synligt og virker alligevel.
+    document.querySelectorAll('[data-audience]').forEach(function (root) {
+        var selectedBlock = root.querySelector('[data-audience-selected]');
+        var radios = root.querySelectorAll('[data-audience-radio]');
+        var search = root.querySelector('[data-audience-search]');
+        var filter = search ? search.querySelector('input') : null;
+        var users = root.querySelectorAll('[data-audience-user]');
+        var noMatch = root.querySelector('[data-audience-empty]');
+        var count = root.querySelector('[data-audience-count]');
+
+        function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+        function update() {
+            var selected = Array.prototype.some.call(radios, function (radio) { return radio.checked && radio.value === 'Selected'; });
+            if (selectedBlock) { selectedBlock.hidden = !selected; }
+            if (count) {
+                var groups = root.querySelectorAll('input[name="GroupIds"]:checked').length;
+                var people = root.querySelectorAll('input[name="UserIds"]:checked').length;
+                count.textContent = 'Valgt: ' + plural(groups, 'gruppe', 'grupper') + ' og ' + plural(people, 'bruger', 'brugere') + '.';
+            }
+        }
+
+        function applyFilter() {
+            var query = filter.value.trim().toLowerCase();
+            var visible = 0;
+            users.forEach(function (user) {
+                var match = query === '' || (user.getAttribute('data-search') || '').indexOf(query) !== -1;
+                user.hidden = !match;
+                if (match) { visible++; }
+            });
+            if (noMatch) { noMatch.hidden = visible > 0; }
+        }
+
+        if (search && filter) {
+            search.hidden = false;
+            filter.addEventListener('input', applyFilter);
+            // Enter i søgefeltet må ikke sende formularen.
+            filter.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); } });
+        }
+
+        root.addEventListener('change', update);
+        update();
+    });
 })();

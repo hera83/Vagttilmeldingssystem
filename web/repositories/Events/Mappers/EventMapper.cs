@@ -15,6 +15,7 @@ public static class EventMapper
         StartDate = x.StartDate,
         EndDate = x.EndDate,
         IsArchived = x.IsArchived,
+        Audience = x.Audience,
         CreatedAt = x.CreatedAt
     };
 
@@ -28,7 +29,8 @@ public static class EventMapper
         Description = dto.Description.Trim(),
         Location = dto.Location.Trim(),
         StartDate = dto.StartDate,
-        EndDate = dto.EndDate
+        EndDate = dto.EndDate,
+        Audience = dto.Audience
     };
 
     public static void ApplyTo(this UpdateEventDto dto, Event entity)
@@ -38,5 +40,6 @@ public static class EventMapper
         entity.Location = dto.Location.Trim();
         entity.StartDate = dto.StartDate;
         entity.EndDate = dto.EndDate;
+        entity.Audience = dto.Audience;
     }
 }

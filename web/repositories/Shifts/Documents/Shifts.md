@@ -12,7 +12,7 @@
 | `GetByEventIdAsync(Guid eventId, ShiftStatus? status)` | Begivenhedens vagter sorteret efter starttid, evt. kun én status. **Kun til admin.** |
 | `AnyForEventAsync(Guid eventId)` | Har begivenheden vagter? Bruges til at spærre sletning af begivenheden. |
 | `GetEventIdsAsync(IEnumerable<Guid> shiftIds)` | Vagt-id → begivenheds-id (til realtidssignaler). |
-| `GetOpenAsync(DateTime nowUtc)` | **Til forældrene:** kun `Open` vagter i ikke-arkiverede begivenheder, der ikke er startet, med begivenhedens navn og sted. Det eneste sted, hvor vagter læses til brugere (ud over deres egne i `Assignments`). |
+| `GetOpenAsync(DateTime nowUtc, Guid userId)` | **Til forældrene:** kun `Open` vagter i ikke-arkiverede begivenheder, der ikke er startet **og er til brugeren** (`WebDbContext.EventsVisibleTo(userId)`: begivenheden er til alle, eller brugeren er valgt eller medlem af en valgt gruppe), med begivenhedens navn og sted. Det eneste sted, hvor vagter læses til brugere (ud over deres egne i `Assignments`). |
 | `GetUnnotifiedOpenedAsync(DateTime nowUtc)` | Frigivelser, der endnu ikke er sendt beskeder om: åbne vagter med `OpenNotifiedAt = null`, grupperet pr. begivenhed og `OpenedAt`, med antal vagter, der stadig kan tilmeldes. Bruges kun af `NotificationManager`. Kladder er aldrig med. |
 | `MarkOpenNotifiedAsync(IReadOnlyCollection<Guid> shiftIds, DateTime atUtc)` | Sætter `OpenNotifiedAt`, når beskederne om frigivelsen er lagt i køen. |
 | `GetOverviewAsync(DateTime nowUtc)` | Dashboardets tal for kommende vagter i ikke-arkiverede begivenheder: åbne vagter, ledige pladser, kladder, pladser og besatte pladser (alle statusser). Tæller aktive tildelinger. |

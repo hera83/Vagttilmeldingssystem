@@ -14,6 +14,10 @@
             {
                 <span class="badge badge-neutral"><icon name="archive" />Arkiveret</span>
             }
+            @if (Model.IsSelectedAudience)
+            {
+                <span class="badge badge-neutral"><icon name="users" />Kun udvalgte</span>
+            }
         </p>
     </div>
     <div class="page-actions">
@@ -40,6 +44,33 @@
         </form>
     </div>
 </div>
+
+@if (Model.AudienceIsEmpty)
+{
+    <div class="alert alert-warning" role="status">
+        <icon name="alert-triangle" />
+        <p><strong>Ingen kan se begivenheden.</strong> Den er kun til udvalgte, men der er ikke valgt nogen grupper eller brugere (fx fordi de er slettet). <a asp-action="Edit" asp-route-id="@Model.Id">Ret målgruppen</a>.</p>
+    </div>
+}
+else if (Model.IsSelectedAudience)
+{
+    <section class="card audience-card" aria-labelledby="audience-title">
+        <h2 id="audience-title"><icon name="users" />Kun til udvalgte</h2>
+        <p class="muted small">Kun disse kan se de åbne vagter og tilmelde sig. Administratorer kan altid se og tildele vagter.</p>
+        @if (Model.AudienceGroupNames.Count > 0)
+        {
+            <p><strong>Grupper:</strong> @string.Join(", ", Model.AudienceGroupNames)</p>
+        }
+        @if (Model.AudienceUserNames.Count > 0)
+        {
+            <p><strong>@(Model.AudienceUserNames.Count == 1 ? "Bruger" : "Brugere"):</strong> @string.Join(", ", Model.AudienceUserNames)</p>
+        }
+    </section>
+}
+else
+{
+    <p class="muted small audience-line"><icon name="users" />Til alle brugere.</p>
+}
 
 <section class="section" aria-labelledby="shifts-title">
     <div class="section-header">

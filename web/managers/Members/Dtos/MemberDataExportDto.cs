@@ -14,6 +14,9 @@ public class MemberDataExportDto
     public ProfileDto? Profile { get; set; }
     public bool EmailNotifications { get; set; }
     public List<UserGroupDto> Groups { get; set; } = [];
+
+    /// <summary>Begivenheder, brugeren er valgt til som enkeltperson (ikke via en gruppe).</summary>
+    public List<string> SelectedEvents { get; set; } = [];
     public List<AssignmentHistoryDto> Assignments { get; set; } = [];
     public List<MemberDeviceDto> Devices { get; set; } = [];
     public List<NotificationDto> Notifications { get; set; } = [];

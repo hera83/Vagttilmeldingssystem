@@ -121,17 +121,18 @@ public class EventsController(IEventRepository eventRepository, IPlanningManager
     }
 
     [HttpGet]
-    public IActionResult Create() => View(new CreateEventsViewModel());
+    public async Task<IActionResult> Create(CancellationToken cancellationToken) =>
+        View(new CreateEventsViewModel().WithAudienceOptions(await planningManager.GetAudienceOptionsAsync(cancellationToken)));
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateEventsViewModel model, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return View(model.WithAudienceOptions(await planningManager.GetAudienceOptionsAsync(cancellationToken)));
         }
 
-        var created = await eventRepository.CreateAsync(model.ToCreateEventDto(), cancellationToken);
+        var created = await planningManager.CreateEventAsync(model.ToCreateEventDto(), cancellationToken);
         TempData["Success"] = $"Begivenheden {created.Name} er oprettet.";
         return RedirectToAction(nameof(Details), new { id = created.Id });
     }
@@ -140,12 +141,13 @@ public class EventsController(IEventRepository eventRepository, IPlanningManager
     public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
     {
         var item = await eventRepository.GetByIdAsync(id, cancellationToken);
-        if (item is null)
+        var audience = await eventRepository.GetAudienceAsync(id, cancellationToken);
+        if (item is null || audience is null)
         {
             return NotFound();
         }
 
-        return View(item.ToEditEventsViewModel());
+        return View(item.ToEditEventsViewModel(audience).WithAudienceOptions(await planningManager.GetAudienceOptionsAsync(cancellationToken)));
     }
 
     [HttpPost]
@@ -154,10 +156,10 @@ public class EventsController(IEventRepository eventRepository, IPlanningManager
         if (!ModelState.IsValid)
         {
             model.Id = id;
-            return View(model);
+            return View(model.WithAudienceOptions(await planningManager.GetAudienceOptionsAsync(cancellationToken)));
         }
 
-        var updated = await eventRepository.UpdateAsync(id, model.ToUpdateEventDto(), cancellationToken);
+        var updated = await planningManager.UpdateEventAsync(id, model.ToUpdateEventDto(), cancellationToken);
         if (updated is null)
         {
             return NotFound();

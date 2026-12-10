@@ -8,8 +8,8 @@
 ## Metoder
 | Metode | Beskrivelse |
 |---|---|
-| `GetAllAsync()` | Alle grupper sorteret efter navn, med antal medlemmer. |
-| `GetByIdAsync(Guid id)` | Én gruppe med antal medlemmer, eller `null`. |
+| `GetAllAsync()` | Alle grupper sorteret efter navn, med antal medlemmer og antal begivenheder, gruppen er valgt på (`EventCount`). |
+| `GetByIdAsync(Guid id)` | Én gruppe med antal medlemmer og begivenheder, eller `null`. |
 | `CreateAsync(CreateGroupDto dto)` | Opretter og returnerer gruppen, eller `null`, hvis navnet findes. |
 | `RenameAsync(Guid id, string name)` | Returnerer `Success`, `NotFound` eller `Taken` (et andet navn findes). At skifte mellem store og små bogstaver i samme navn er tilladt. |
 | `DeleteAsync(Guid id)` | Sletter gruppen og dens medlemskaber (ikke brugerne). `false`, hvis den ikke findes. |
@@ -25,3 +25,4 @@
 - Gruppenavnet er højst 50 tegn og sammenlignes uden forskel på store og små bogstaver (`NOCASE`), som brugernavnene.
 - Medlemskaberne slettes af databasens `Cascade`, når en gruppe eller bruger slettes. En bruger med vagter kan ikke slettes, men anonymiseres, og så fjerner `MemberManager` medlemskaberne.
 - `AddMembersAsync` og `SetUserGroupsAsync` prøver én gang til, hvis det unikke index slår til, fordi en anden administrator nåede først.
+- Sletning af en gruppe fjerner den også fra begivenhedernes målgruppe (`EventGroups`, `Cascade`). En begivenhed, der kun var til udvalgte, bliver ikke til alle, men kan så kun ses af dem, der stadig er valgt.

@@ -3,6 +3,7 @@ using web.Data.Models;
 using web.Extensions;
 using web.Managers.Planning.Dtos;
 using web.Repositories.Events.Dtos;
+using web.ViewModels.Groups;
 
 namespace web.ViewModels.Events;
 
@@ -23,6 +24,7 @@ public static class EventsViewModelMapper
             Location = x.Event.Location,
             PeriodText = DateTimeExtensions.ToDanishPeriodText(x.Event.StartDate, x.Event.EndDate),
             IsArchived = x.Event.IsArchived,
+            AudienceText = ToAudienceText(x.Audience),
             DraftCount = x.DraftCount,
             OpenCount = x.OpenCount
         }).ToList(),
@@ -40,6 +42,9 @@ public static class EventsViewModelMapper
         Location = overview.Event.Location,
         PeriodText = DateTimeExtensions.ToDanishPeriodText(overview.Event.StartDate, overview.Event.EndDate),
         IsArchived = overview.Event.IsArchived,
+        IsSelectedAudience = overview.Event.Audience == EventAudience.Selected,
+        AudienceGroupNames = overview.Audience?.GroupNames ?? [],
+        AudienceUserNames = overview.Audience?.UserNames ?? [],
         Shifts = overview.Shifts.Select(x => new ShiftRowViewModel
         {
             Id = x.Id,
@@ -91,17 +96,23 @@ public static class EventsViewModelMapper
         Description = model.Description ?? string.Empty,
         Location = model.Location,
         StartDate = model.StartDate!.Value,
-        EndDate = model.EndDate!.Value
+        EndDate = model.EndDate!.Value,
+        Audience = model.Audience,
+        GroupIds = model.GroupIds,
+        UserIds = model.UserIds
     };
 
-    public static EditEventsViewModel ToEditEventsViewModel(this EventDto item) => new()
+    public static EditEventsViewModel ToEditEventsViewModel(this EventDto item, EventAudienceDto audience) => new()
     {
         Id = item.Id,
         Name = item.Name,
         Description = item.Description,
         Location = item.Location,
         StartDate = item.StartDate,
-        EndDate = item.EndDate
+        EndDate = item.EndDate,
+        Audience = audience.Audience,
+        GroupIds = audience.GroupIds,
+        UserIds = audience.UserIds
     };
 
     public static UpdateEventDto ToUpdateEventDto(this EditEventsViewModel model) => new()
@@ -110,8 +121,49 @@ public static class EventsViewModelMapper
         Description = model.Description ?? string.Empty,
         Location = model.Location,
         StartDate = model.StartDate!.Value,
-        EndDate = model.EndDate!.Value
+        EndDate = model.EndDate!.Value,
+        Audience = model.Audience,
+        GroupIds = model.GroupIds,
+        UserIds = model.UserIds
     };
+
+    /// <summary>Fylder valglisterne (grupper og brugere) i formularen. Skal også kaldes, når en POST fejler.</summary>
+    public static T WithAudienceOptions<T>(this T model, EventAudienceOptionsDto options) where T : EventFormViewModel
+    {
+        model.GroupOptions = options.Groups.ToGroupOptionViewModels();
+        model.UserOptions = options.Users.Select(x => new EventUserOptionViewModel
+        {
+            Id = x.Id,
+            DisplayName = x.DisplayName,
+            UserName = x.UserName
+        }).ToList();
+        return model;
+    }
+
+    /// <summary>
+    /// Teksten om, hvem begivenheden er til, fx "6A, 9B og 2 personer" eller "Ingen valgt". <c>null</c>, når den er til alle brugere
+    /// (<paramref name="audience"/> er <c>null</c>).
+    /// </summary>
+    public static string? ToAudienceText(EventAudienceSummaryDto? audience)
+    {
+        if (audience is null)
+        {
+            return null;
+        }
+
+        var parts = new List<string>(audience.GroupNames);
+        if (audience.UserNames.Count > 0)
+        {
+            parts.Add(audience.UserNames.Count == 1 ? "1 person" : $"{audience.UserNames.Count} personer");
+        }
+
+        return parts.Count switch
+        {
+            0 => "Ingen valgt",
+            1 => parts[0],
+            _ => $"{string.Join(", ", parts.Take(parts.Count - 1))} og {parts[^1]}"
+        };
+    }
 
     /// <summary>Fælles validering for Create og Edit: slutdato må ikke ligge før startdato.</summary>
     public static IEnumerable<ValidationResult> ValidatePeriod(DateOnly? start, DateOnly? end)

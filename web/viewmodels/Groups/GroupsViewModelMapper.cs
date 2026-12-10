@@ -7,7 +7,7 @@ public static class GroupsViewModelMapper
 {
     public static IndexGroupsViewModel ToIndexGroupsViewModel(this List<GroupDto> groups) => new()
     {
-        Groups = groups.Select(x => new GroupListItemViewModel { Id = x.Id, Name = x.Name, MemberCount = x.MemberCount }).ToList()
+        Groups = groups.Select(x => new GroupListItemViewModel { Id = x.Id, Name = x.Name, MemberCount = x.MemberCount, EventCount = x.EventCount }).ToList()
     };
 
     public static EditGroupsViewModel ToEditGroupsViewModel(this GroupDto group) => new() { Id = group.Id, Name = group.Name };

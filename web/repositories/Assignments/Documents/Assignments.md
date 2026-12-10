@@ -8,7 +8,7 @@
 ## Metoder
 | Metode | Beskrivelse |
 |---|---|
-| `CreateManyAsync(CreateAssignmentsDto dto)` | Bookingkernen: tildeler brugeren alle vagterne i én transaktion, eller ingen. Fejl pr. vagt: `NotFound`, `NotOpen` (kun med `OnlyOpen`), `AlreadyAssigned`, `Full`. |
+| `CreateManyAsync(CreateAssignmentsDto dto)` | Bookingkernen: tildeler brugeren alle vagterne i én transaktion, eller ingen. Fejl pr. vagt: `NotFound`, `NotOpen` (kun med `OnlyOpen`: kladde, arkiveret, startet eller en begivenhed, der ikke er til brugeren (målgruppen), så en manipuleret POST aldrig afslører en skjult begivenhed), `AlreadyAssigned`, `Full`. |
 | `CancelAsync(Guid assignmentId, Guid cancelledByUserId)` | Afmelder (soft cancel: `IsActive = false`, `CancelledAt`, `CancelledByUserId`). Pladsen er ledig igen med det samme. `null`, hvis den ikke findes eller allerede er afmeldt. **Kun admin må kalde den.** |
 | `GetByIdAsync(Guid assignmentId)` | Én tildeling (også afmeldte), eller `null`. |
 | `GetActiveByShiftAsync(Guid shiftId)` | Aktive tildelinger på en vagt med brugerens navn og e-mail. **Kun til admin.** |

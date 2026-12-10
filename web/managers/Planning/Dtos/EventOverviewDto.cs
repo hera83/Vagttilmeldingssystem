@@ -11,6 +11,9 @@ public class EventOverviewDto
     public int DraftCount { get; set; }
     public int OpenCount { get; set; }
 
+    /// <summary>De udvalgte grupper og brugere. <c>null</c>, når begivenheden er til alle brugere.</summary>
+    public EventAudienceSummaryDto? Audience { get; set; }
+
     /// <summary>Antal aktive tildelinger pr. vagt-id (vagter uden tildelinger mangler = 0).</summary>
     public Dictionary<Guid, int> TakenCounts { get; set; } = [];
 }

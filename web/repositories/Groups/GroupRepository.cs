@@ -17,6 +17,7 @@ public class GroupRepository(WebDbContext dbContext) : IGroupRepository
             Id = x.Id,
             Name = x.Name,
             MemberCount = dbContext.GroupMembers.Count(m => m.GroupId == x.Id),
+            EventCount = dbContext.EventGroups.Count(e => e.GroupId == x.Id),
             CreatedAt = x.CreatedAt
         });
 

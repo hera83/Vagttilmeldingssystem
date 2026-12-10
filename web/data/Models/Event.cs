@@ -11,4 +11,7 @@ public class Event : EntityBase
 
     /// <summary>Arkiverede begivenheder er afsluttede og skjules i listerne. De slettes ikke, så historikken bevares.</summary>
     public bool IsArchived { get; set; }
+
+    /// <summary>Hvem begivenheden er til. Standard er alle brugere. Ved <see cref="EventAudience.Selected"/> gælder <see cref="EventGroup"/> og <see cref="EventUser"/>.</summary>
+    public EventAudience Audience { get; set; } = EventAudience.Everyone;
 }

@@ -498,6 +498,19 @@ table.calendar { width: 100%; border-collapse: collapse; table-layout: fixed; te
 .group-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
 .group-tags a { text-decoration: none; }
 .group-tags a:hover .badge { background: var(--primary-soft); color: var(--primary-hover); }
+
+/* Målgruppen på en begivenhed (step 23) */
+fieldset.audience { border: none; margin: 0 0 1.25rem; padding: 0; min-width: 0; }
+fieldset.audience > legend { font-weight: 700; margin-bottom: .5rem; padding: 0; }
+.audience-selected { margin-top: 1rem; display: grid; gap: 1rem; }
+.audience-users { display: grid; gap: .5rem; }
+.audience-search input { width: 100%; }
+.audience .choice-list-scroll { max-height: 18rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.audience .choice-list-compact { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.audience-card { margin-bottom: 1.25rem; }
+.audience-card h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; margin: 0 0 .25rem; }
+.audience-card p { margin: .25rem 0; }
+.audience-line { display: flex; align-items: center; gap: .4rem; margin: 0 0 1rem; }
 @media (max-width: 640px) {
     .item-row .badges { display: none; }
     .confirm-question .card-icon { display: none; }
