@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using web.Infrastructure.Authentication;
+using web.ViewModels.Groups;
 
 namespace web.ViewModels.Users;
 
@@ -29,4 +31,11 @@ public class CreateUsersViewModel
 
     [Display(Name = "Administrator")]
     public bool IsAdmin { get; set; }
+
+    /// <summary>De grupper, brugeren skal være medlem af (afkrydsningerne <c>GroupIds</c>).</summary>
+    public List<Guid> GroupIds { get; set; } = [];
+
+    /// <summary>Kun til visning: alle grupper. Fyldes i controlleren, også når en POST fejler.</summary>
+    [BindNever]
+    public List<GroupOptionViewModel> GroupOptions { get; set; } = [];
 }

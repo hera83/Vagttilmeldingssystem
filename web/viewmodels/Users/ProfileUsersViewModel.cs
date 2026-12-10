@@ -20,4 +20,7 @@ public class ProfileUsersViewModel
     public string ChildName { get; set; } = string.Empty;
     public string ChildClass { get; set; } = string.Empty;
     public string UpdatedText { get; set; } = string.Empty;
+
+    /// <summary>Grupperne, brugeren er medlem af (sorteret efter navn).</summary>
+    public List<UserGroupTagViewModel> Groups { get; set; } = [];
 }

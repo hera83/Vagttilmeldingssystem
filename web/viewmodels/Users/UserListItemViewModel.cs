@@ -11,6 +11,9 @@ public class UserListItemViewModel
     public string LastLoginText { get; set; } = string.Empty;
     public bool IsCurrentUser { get; set; }
 
+    /// <summary>Grupperne, brugeren er medlem af (sorteret efter navn).</summary>
+    public List<UserGroupTagViewModel> Groups { get; set; } = [];
+
     /// <summary>Har aldrig logget ind: så vises Send invitation.</summary>
     public bool NeverLoggedIn { get; set; }
 }

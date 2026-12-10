@@ -7,6 +7,19 @@
     <div>
         <h1>@Model.DisplayName</h1>
         <p>@Model.UserName</p>
+        <div class="group-tags">
+            @if (Model.Groups.Count == 0)
+            {
+                <span class="muted small">Ikke medlem af nogen gruppe</span>
+            }
+            else
+            {
+                @foreach (var group in Model.Groups)
+                {
+                    <a asp-controller="Groups" asp-action="Members" asp-route-id="@group.Id" title="Se gruppen @group.Name"><span class="badge badge-neutral"><icon name="users" />@group.Name</span></a>
+                }
+            }
+        </div>
     </div>
     <div class="page-actions">
         <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Id"><icon name="edit" />Ret bruger</a>

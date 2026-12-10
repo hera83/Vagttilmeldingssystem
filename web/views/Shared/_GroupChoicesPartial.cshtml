@@ -1,0 +1,15 @@
+@model web.ViewModels.Groups.GroupChoicesViewModel
+@* Afkrydsningsliste over grupper. Felterne hedder GroupIds, så de bindes til ViewModel'ens GroupIds. *@
+<fieldset class="choice-list choice-list-compact">
+    <legend>Grupper</legend>
+    @foreach (var group in Model.Options)
+    {
+        <label class="choice">
+            <input type="checkbox" name="GroupIds" value="@group.Id" checked="@Model.SelectedIds.Contains(group.Id)" />
+            <span class="choice-main">
+                <strong>@group.Name</strong>
+                <span class="muted small">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</span>
+            </span>
+        </label>
+    }
+</fieldset>

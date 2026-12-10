@@ -1,0 +1,27 @@
+@model web.ViewModels.Groups.EditGroupsViewModel
+@{
+    ViewData["Title"] = "Omdøb gruppe";
+}
+<a class="back-link" asp-action="Members" asp-route-id="@Model.Id"><icon name="arrow-left" />Tilbage til gruppen</a>
+<div class="page-header">
+    <div>
+        <h1>Omdøb gruppe</h1>
+    </div>
+</div>
+
+<div class="card form">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly"></div>
+
+        <div class="field">
+            <label asp-for="Name" class="required"></label>
+            <input asp-for="Name" autocomplete="off" />
+            <span asp-validation-for="Name"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><icon name="check" />Gem</button>
+            <a class="btn btn-ghost" asp-action="Members" asp-route-id="@Model.Id">Annuller</a>
+        </div>
+    </form>
+</div>

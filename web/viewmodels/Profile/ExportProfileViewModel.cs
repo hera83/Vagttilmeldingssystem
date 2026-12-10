@@ -11,6 +11,7 @@ public class ExportProfileViewModel
     public ExportAccountViewModel Konto { get; set; } = new();
     public ExportPersonalDataViewModel? Profil { get; set; }
     public bool EmailBeskeder { get; set; }
+    public List<string> Grupper { get; set; } = [];
     public List<ExportShiftViewModel> Vagter { get; set; } = [];
     public List<ExportDeviceViewModel> EnhederMedPush { get; set; } = [];
     public List<ExportMessageViewModel> Beskeder { get; set; } = [];

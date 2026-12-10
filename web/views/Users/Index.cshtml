@@ -12,6 +12,8 @@
     </div>
 </div>
 
+<partial name="_UsersTabsPartial" model="@("users")" />
+
 @if (Model.Users.Count == 0)
 {
     <div class="card empty-state">
@@ -37,7 +39,17 @@ else
                 @foreach (var user in Model.Users)
                 {
                     <tr>
-                        <td class="cell-main"><strong>@user.DisplayName</strong>@if (user.IsCurrentUser){<span class="muted small"> (dig)</span>}<br /><span class="muted small">@user.UserName</span></td>
+                        <td class="cell-main"><strong>@user.DisplayName</strong>@if (user.IsCurrentUser){<span class="muted small"> (dig)</span>}<br /><span class="muted small">@user.UserName</span>
+                            @if (user.Groups.Count > 0)
+                            {
+                                <span class="group-tags">
+                                    @foreach (var group in user.Groups)
+                                    {
+                                        <a asp-controller="Groups" asp-action="Members" asp-route-id="@group.Id" title="Se gruppen @group.Name"><span class="badge badge-neutral"><icon name="users" />@group.Name</span></a>
+                                    }
+                                </span>
+                            }
+                        </td>
                         <td data-label="Rolle">
                             @if (user.IsAdmin)
                             {

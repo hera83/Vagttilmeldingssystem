@@ -1,0 +1,40 @@
+using web.Managers.Groups.Dtos;
+using web.Repositories.Groups.Dtos;
+
+namespace web.ViewModels.Groups;
+
+public static class GroupsViewModelMapper
+{
+    public static IndexGroupsViewModel ToIndexGroupsViewModel(this List<GroupDto> groups) => new()
+    {
+        Groups = groups.Select(x => new GroupListItemViewModel { Id = x.Id, Name = x.Name, MemberCount = x.MemberCount }).ToList()
+    };
+
+    public static EditGroupsViewModel ToEditGroupsViewModel(this GroupDto group) => new() { Id = group.Id, Name = group.Name };
+
+    public static MembersGroupsViewModel ToMembersGroupsViewModel(this GroupMembersOverviewDto overview, string? search) => new()
+    {
+        GroupId = overview.Group.Id,
+        GroupName = overview.Group.Name,
+        Search = search,
+        Members = overview.Members.Select(x => new GroupMemberRowViewModel
+        {
+            UserId = x.UserId,
+            DisplayName = x.DisplayName,
+            UserName = x.UserName,
+            IsActive = x.IsActive
+        }).ToList(),
+        Candidates = overview.Candidates.Select(x => new GroupCandidateRowViewModel
+        {
+            UserId = x.Id,
+            DisplayName = x.DisplayName,
+            UserName = x.UserName
+        }).ToList(),
+        CandidateTotal = overview.CandidateTotal
+    };
+
+    public static List<GroupOptionViewModel> ToGroupOptionViewModels(this List<GroupDto> groups) =>
+        groups.Select(x => new GroupOptionViewModel { Id = x.Id, Name = x.Name, MemberCount = x.MemberCount }).ToList();
+
+    public static string MemberCountText(int count) => count == 1 ? "1 medlem" : $"{count} medlemmer";
+}

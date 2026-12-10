@@ -1,6 +1,7 @@
 using web.Extensions;
 using web.Managers.AccountRecovery.Dtos;
 using web.Managers.Members.Dtos;
+using web.Repositories.Groups.Dtos;
 using web.Repositories.Users.Dtos;
 
 namespace web.ViewModels.Users;
@@ -19,7 +20,8 @@ public static class UsersViewModelMapper
             HasCompleteProfile = x.HasCompleteProfile,
             LastLoginText = x.User.LastLoginAt is null ? "Aldrig" : x.User.LastLoginAt.Value.ToDanishShortDateTimeText(),
             NeverLoggedIn = x.User.LastLoginAt is null,
-            IsCurrentUser = x.User.Id == currentUserId
+            IsCurrentUser = x.User.Id == currentUserId,
+            Groups = x.Groups.ToUserGroupTagViewModels()
         }).ToList()
     };
 
@@ -39,8 +41,12 @@ public static class UsersViewModelMapper
         TivoliSheets = member.Profile?.TivoliSheets ?? 0,
         ChildName = member.Profile?.ChildName ?? string.Empty,
         ChildClass = member.Profile?.ChildClass ?? string.Empty,
-        UpdatedText = member.Profile is null ? string.Empty : member.Profile.UpdatedAt.ToDanishDateTimeText()
+        UpdatedText = member.Profile is null ? string.Empty : member.Profile.UpdatedAt.ToDanishDateTimeText(),
+        Groups = member.Groups.ToUserGroupTagViewModels()
     };
+
+    private static List<UserGroupTagViewModel> ToUserGroupTagViewModels(this List<UserGroupDto> groups) =>
+        groups.Select(x => new UserGroupTagViewModel { Id = x.GroupId, Name = x.GroupName }).ToList();
 
     public static CreateUserDto ToCreateUserDto(this CreateUsersViewModel model) => new()
     {

@@ -1,3 +1,4 @@
+using web.Repositories.Groups.Dtos;
 using web.Repositories.Profiles.Dtos;
 using web.Repositories.Users.Dtos;
 
@@ -8,4 +9,5 @@ public class MemberDetailsDto
 {
     public UserDto User { get; set; } = new();
     public ProfileDto? Profile { get; set; }
+    public List<UserGroupDto> Groups { get; set; } = [];
 }

@@ -91,6 +91,7 @@ public static class ProfileViewModelMapper
             Klasse = dto.Profile.ChildClass
         },
         EmailBeskeder = dto.EmailNotifications,
+        Grupper = dto.Groups.Select(x => x.GroupName).ToList(),
         Vagter = dto.Assignments.Select(x => new ExportShiftViewModel
         {
             Begivenhed = x.EventName,

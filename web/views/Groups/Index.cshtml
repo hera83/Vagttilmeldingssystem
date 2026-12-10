@@ -1,0 +1,56 @@
+@model web.ViewModels.Groups.IndexGroupsViewModel
+@{
+    ViewData["Title"] = "Grupper";
+}
+<div class="page-header">
+    <div>
+        <h1>Brugere</h1>
+        <p>Saml brugerne i grupper, fx klasserne 6A og 9B. Grupperne bruges til at bestemme, hvem der kan se en begivenhed.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="Create"><icon name="plus" />Opret gruppe</a>
+    </div>
+</div>
+
+<partial name="_UsersTabsPartial" model="@("groups")" />
+
+@if (Model.Groups.Count == 0)
+{
+    <div class="card empty-state">
+        <icon name="users" />
+        <h2>Der er ingen grupper endnu</h2>
+        <p>Opret en gruppe, fx »6A«, og tilføj brugerne til den.</p>
+        <a class="btn btn-primary" asp-action="Create"><icon name="plus" />Opret gruppe</a>
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table table-cards">
+            <thead>
+                <tr>
+                    <th scope="col">Gruppe</th>
+                    <th scope="col">Medlemmer</th>
+                    <th scope="col"><span class="visually-hidden">Handlinger</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var group in Model.Groups)
+                {
+                    <tr>
+                        <td class="cell-main"><a asp-action="Members" asp-route-id="@group.Id"><strong>@group.Name</strong></a></td>
+                        <td data-label="Medlemmer">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</td>
+                        <td class="actions">
+                            <a class="btn btn-ghost btn-sm" asp-action="Members" asp-route-id="@group.Id" title="Medlemmer"><icon name="user-plus" /><span class="btn-label">Medlemmer</span><span class="visually-hidden"> i @group.Name</span></a>
+                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@group.Id" title="Omdøb"><icon name="edit" /><span class="btn-label">Omdøb</span><span class="visually-hidden"> @group.Name</span></a>
+                            <form asp-action="Delete" asp-route-id="@group.Id" method="post" data-confirm-title="Slet gruppe"
+                                  data-confirm="Vil du slette gruppen @group.Name? @(group.MemberCount == 0 ? "" : $"De {group.MemberCount} medlemmer fjernes fra gruppen, men brugerne bliver ikke slettet. ")Det kan ikke fortrydes.">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Slet"><icon name="trash" /><span class="btn-label">Slet</span><span class="visually-hidden"> @group.Name</span></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

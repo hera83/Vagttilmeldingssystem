@@ -30,6 +30,8 @@
         <label class="checkbox"><input asp-for="IsAdmin" /> @Html.DisplayNameFor(m => m.IsAdmin)</label>
         <label class="checkbox"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
 
+        <partial name="_UserGroupsPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds))" />
+
         @if (Model.IsCurrentUser)
         {
             <div class="alert alert-info"><icon name="info" /><p>Det er din egen konto. Du kan ikke deaktivere dig selv eller fjerne din egen admin-rettighed.</p></div>

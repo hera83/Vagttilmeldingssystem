@@ -1,4 +1,5 @@
 using web.Managers.Members.Dtos;
+using web.Repositories.Groups.Dtos;
 using web.Repositories.Profiles.Dtos;
 using web.Repositories.Users.Dtos;
 
@@ -33,4 +34,13 @@ public interface IMemberManager
 
     /// <summary>Alt om brugeren til dataudtræk (GDPR art. 15), eller null.</summary>
     Task<MemberDataExportDto?> ExportMemberAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Alle grupper (til afkrydsning, når en bruger oprettes eller rettes).</summary>
+    Task<List<GroupDto>> GetGroupOptionsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Id'erne på de grupper, brugeren er medlem af.</summary>
+    Task<List<Guid>> GetGroupIdsAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Gør brugeren til medlem af præcis disse grupper. Ukendte grupper ignoreres.</summary>
+    Task SetGroupsAsync(Guid userId, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default);
 }

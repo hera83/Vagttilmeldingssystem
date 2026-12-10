@@ -38,6 +38,8 @@
 
         <label class="checkbox"><input asp-for="IsAdmin" /> @Html.DisplayNameFor(m => m.IsAdmin)</label>
 
+        <partial name="_UserGroupsPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds))" />
+
         <div class="form-actions">
             <button type="submit" class="btn btn-primary"><icon name="check" />Opret bruger</button>
             <a class="btn btn-ghost" asp-action="Index">Annuller</a>

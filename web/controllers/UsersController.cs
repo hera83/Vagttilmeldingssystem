@@ -9,6 +9,7 @@ using web.Managers.Members.Dtos;
 using web.Managers.Members.Interfaces;
 using web.Repositories.Users.Dtos;
 using web.Repositories.Users.Interfaces;
+using web.ViewModels.Groups;
 using web.ViewModels.Profile;
 using web.ViewModels.Users;
 
@@ -37,7 +38,8 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
     }
 
     [HttpGet]
-    public IActionResult Create() => View(new CreateUsersViewModel { SendInvitation = true });
+    public async Task<IActionResult> Create(CancellationToken cancellationToken) =>
+        View(new CreateUsersViewModel { SendInvitation = true, GroupOptions = await GetGroupOptionsAsync(cancellationToken) });
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateUsersViewModel model, CancellationToken cancellationToken)
@@ -48,6 +50,7 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
             ModelState.Remove(nameof(model.Password));
         }
 
+        model.GroupOptions = await GetGroupOptionsAsync(cancellationToken);
         if (!ModelState.IsValid)
         {
             model.Password = string.Empty;
@@ -60,6 +63,7 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
             switch (invited.Status)
             {
                 case InviteUserStatus.Success:
+                    await memberManager.SetGroupsAsync(invited.User!.Id, model.GroupIds, cancellationToken);
                     TempData["Success"] = $"Brugeren {invited.User!.DisplayName} er oprettet, og der er sendt en invitation til {invited.User.UserName}.";
                     return RedirectToAction(nameof(Index));
                 case InviteUserStatus.UserNameTaken:
@@ -82,6 +86,7 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
             return View(model);
         }
 
+        await memberManager.SetGroupsAsync(created.Id, model.GroupIds, cancellationToken);
         TempData["Success"] = $"Brugeren {created.DisplayName} er oprettet.";
         return RedirectToAction(nameof(Index));
     }
@@ -95,7 +100,10 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
             return NotFound();
         }
 
-        return View(user.ToEditUsersViewModel(UserPrincipalFactory.GetUserId(User)));
+        var model = user.ToEditUsersViewModel(UserPrincipalFactory.GetUserId(User));
+        model.GroupIds = await memberManager.GetGroupIdsAsync(id, cancellationToken);
+        model.GroupOptions = await GetGroupOptionsAsync(cancellationToken);
+        return View(model);
     }
 
     [HttpPost]
@@ -115,6 +123,7 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
             ModelState.AddModelError(string.Empty, "Du kan ikke deaktivere dig selv eller fjerne din egen admin-rettighed.");
         }
 
+        model.GroupOptions = await GetGroupOptionsAsync(cancellationToken);
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -132,6 +141,8 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
         {
             return NotFound();
         }
+
+        await memberManager.SetGroupsAsync(id, model.GroupIds, cancellationToken);
 
         // Ny e-mail på egen konto giver ny security stamp: log ind igen, så administratoren ikke bliver smidt ud.
         if (isCurrentUser && result.UserNameChanged)
@@ -234,6 +245,9 @@ public class UsersController(IUserRepository userRepository, IMemberManager memb
         TempData["Success"] = "Brugeren er anonymiseret. Profil, push og ventende beskeder er slettet, og vagthistorikken står nu som »Slettet bruger«.";
         return RedirectToAction(nameof(Index));
     }
+
+    private async Task<List<GroupOptionViewModel>> GetGroupOptionsAsync(CancellationToken cancellationToken) =>
+        (await memberManager.GetGroupOptionsAsync(cancellationToken)).ToGroupOptionViewModels();
 
     /// <summary>Dataudtræk for en bruger (GDPR art. 15), fx når en forælder beder om indsigt.</summary>
     [HttpGet]

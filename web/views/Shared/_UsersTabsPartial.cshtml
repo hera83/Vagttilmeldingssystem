@@ -1,0 +1,6 @@
+@model string
+@* Fanerne Brugere og Grupper. Modellen er den aktuelle fane ("users" eller "groups"). *@
+<nav class="tabs tabs-spaced" aria-label="Brugere og grupper">
+    <a asp-controller="Users" asp-action="Index" aria-current="@(Model == "users" ? "page" : null)"><icon name="user" />Brugere</a>
+    <a asp-controller="Groups" asp-action="Index" aria-current="@(Model == "groups" ? "page" : null)"><icon name="users" />Grupper</a>
+</nav>

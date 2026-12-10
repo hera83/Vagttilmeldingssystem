@@ -1,6 +1,8 @@
 using web.Managers.Members.Dtos;
 using web.Managers.Members.Interfaces;
 using web.Repositories.Assignments.Interfaces;
+using web.Repositories.Groups.Dtos;
+using web.Repositories.Groups.Interfaces;
 using web.Repositories.Notifications.Interfaces;
 using web.Repositories.PasswordTokens.Interfaces;
 using web.Repositories.PushSubscriptions.Interfaces;
@@ -19,6 +21,7 @@ public class MemberManager(
     IPushSubscriptionRepository pushSubscriptionRepository,
     INotificationRepository notificationRepository,
     IPasswordTokenRepository passwordTokenRepository,
+    IGroupRepository groupRepository,
     TimeProvider timeProvider) : IMemberManager
 {
     public const int ExportNotificationLimit = 500;
@@ -35,6 +38,7 @@ public class MemberManager(
         await pushSubscriptionRepository.DeleteAllForUserAsync(userId, cancellationToken);
         await notificationRepository.DeletePendingForUserAsync(userId, cancellationToken);
         await passwordTokenRepository.DeleteUnusedForUserAsync(userId, cancellationToken);
+        await groupRepository.DeleteMembershipsForUserAsync(userId, cancellationToken);
         await userRepository.AnonymizeAsync(userId, cancellationToken);
         return AnonymizeMemberResult.Anonymized;
     }
@@ -53,6 +57,7 @@ public class MemberManager(
             User = user,
             Profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken),
             EmailNotifications = await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken),
+            Groups = await groupRepository.GetMembershipsForUserAsync(userId, cancellationToken),
             Assignments = await assignmentRepository.GetHistoryForUserAsync(userId, cancellationToken),
             Devices = (await pushSubscriptionRepository.GetByUserIdAsync(userId, cancellationToken)).Select(x => new MemberDeviceDto
             {
@@ -120,7 +125,13 @@ public class MemberManager(
     {
         var users = await userRepository.GetAllAsync(cancellationToken);
         var complete = await profileRepository.GetCompleteUserIdsAsync(cancellationToken);
-        return users.Select(user => new MemberDto { User = user, HasCompleteProfile = complete.Contains(user.Id) }).ToList();
+        var groups = (await groupRepository.GetMembershipsAsync(cancellationToken)).ToLookup(x => x.UserId);
+        return users.Select(user => new MemberDto
+        {
+            User = user,
+            HasCompleteProfile = complete.Contains(user.Id),
+            Groups = groups[user.Id].ToList()
+        }).ToList();
     }
 
     public async Task<MemberDetailsDto?> GetMemberAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -134,7 +145,19 @@ public class MemberManager(
         return new MemberDetailsDto
         {
             User = user,
-            Profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken)
+            Profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken),
+            Groups = await groupRepository.GetMembershipsForUserAsync(userId, cancellationToken)
         };
+    }
+
+    public Task<List<GroupDto>> GetGroupOptionsAsync(CancellationToken cancellationToken = default) =>
+        groupRepository.GetAllAsync(cancellationToken);
+
+    public async Task<List<Guid>> GetGroupIdsAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        (await groupRepository.GetMembershipsForUserAsync(userId, cancellationToken)).Select(x => x.GroupId).ToList();
+
+    public async Task SetGroupsAsync(Guid userId, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
+    {
+        await groupRepository.SetUserGroupsAsync(userId, groupIds, cancellationToken);
     }
 }

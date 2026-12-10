@@ -1,0 +1,100 @@
+@model web.ViewModels.Groups.MembersGroupsViewModel
+@{
+    ViewData["Title"] = $"Gruppe {Model.GroupName}";
+}
+<a class="back-link" asp-action="Index"><icon name="arrow-left" />Tilbage til grupper</a>
+<div class="page-header">
+    <div>
+        <h1>@Model.GroupName</h1>
+        <p>@(Model.Members.Count == 1 ? "1 medlem" : $"{Model.Members.Count} medlemmer")</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.GroupId"><icon name="edit" />Omdøb</a>
+        <form asp-action="Delete" asp-route-id="@Model.GroupId" method="post" data-confirm-title="Slet gruppe"
+              data-confirm="Vil du slette gruppen @Model.GroupName? @(Model.Members.Count == 0 ? "" : $"De {Model.Members.Count} medlemmer fjernes fra gruppen, men brugerne bliver ikke slettet. ")Det kan ikke fortrydes.">
+            <button type="submit" class="btn btn-danger"><icon name="trash" />Slet</button>
+        </form>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card" aria-labelledby="members-title">
+        <div class="card-header">
+            <span class="card-icon"><icon name="users" /></span>
+            <div>
+                <h2 id="members-title">Medlemmer (@Model.Members.Count)</h2>
+            </div>
+        </div>
+
+        @if (Model.Members.Count == 0)
+        {
+            <p class="muted">Gruppen har ingen medlemmer endnu. Tilføj dem til højre.</p>
+        }
+        else
+        {
+            <ul class="person-list">
+                @foreach (var member in Model.Members)
+                {
+                    <li>
+                        <span class="person-main">
+                            <strong>@member.DisplayName</strong>@if (!member.IsActive){<span class="badge badge-draft"> Deaktiveret</span>}
+                            <span class="muted small">@member.UserName</span>
+                        </span>
+                        <form asp-action="RemoveMember" asp-route-id="@Model.GroupId" method="post" data-confirm-title="Fjern fra gruppen" data-confirm="Vil du fjerne @member.DisplayName fra @Model.GroupName?">
+                            <input type="hidden" name="userId" value="@member.UserId" />
+                            <input type="hidden" name="q" value="@Model.Search" />
+                            <button type="submit" class="btn btn-danger btn-sm"><icon name="x" />Fjern<span class="visually-hidden"> @member.DisplayName</span></button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card" aria-labelledby="candidates-title">
+        <div class="card-header">
+            <span class="card-icon"><icon name="user-plus" /></span>
+            <div>
+                <h2 id="candidates-title">Tilføj medlemmer</h2>
+                <p>Søg på navn eller e-mail, sæt kryds ved dem, der skal med, og tilføj dem alle på én gang.</p>
+            </div>
+        </div>
+
+        <form asp-action="Members" asp-route-id="@Model.GroupId" method="get" class="search mb-1" role="search">
+            <label for="q" class="visually-hidden">Søg efter bruger</label>
+            <input id="q" name="q" type="search" value="@Model.Search" placeholder="Søg efter navn eller e-mail …" />
+            <button type="submit" class="btn btn-ghost"><icon name="search" /><span class="hide-sm">Søg</span></button>
+        </form>
+
+        @if (Model.Candidates.Count == 0)
+        {
+            <p class="muted">@(string.IsNullOrWhiteSpace(Model.Search) ? "Alle aktive brugere er allerede medlemmer." : "Ingen aktive brugere matcher.")</p>
+        }
+        else
+        {
+            <form asp-action="AddMembers" asp-route-id="@Model.GroupId" method="post">
+                <input type="hidden" name="Search" value="@Model.Search" />
+                <fieldset class="choice-list choice-list-scroll">
+                    <legend class="visually-hidden">Brugere, der kan tilføjes</legend>
+                    @foreach (var candidate in Model.Candidates)
+                    {
+                        <label class="choice">
+                            <input type="checkbox" name="UserIds" value="@candidate.UserId" />
+                            <span class="choice-main">
+                                <strong>@candidate.DisplayName</strong>
+                                <span class="muted small">@candidate.UserName</span>
+                            </span>
+                        </label>
+                    }
+                </fieldset>
+                @if (Model.CandidateTotal > Model.Candidates.Count)
+                {
+                    <p class="muted small mt-1">Viser @Model.Candidates.Count af @Model.CandidateTotal. Søg for at finde andre.</p>
+                }
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><icon name="user-plus" />Tilføj valgte</button>
+                </div>
+            </form>
+        }
+    </section>
+</div>

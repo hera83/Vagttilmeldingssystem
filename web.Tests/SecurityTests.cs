@@ -8,6 +8,8 @@ using web.Infrastructure.Mail;
 using web.Managers.Maintenance.Interfaces;
 using web.Repositories.Assignments.Dtos;
 using web.Repositories.Assignments.Interfaces;
+using web.Repositories.Groups.Dtos;
+using web.Repositories.Groups.Interfaces;
 using web.Repositories.Notifications.Dtos;
 using web.Repositories.Notifications.Interfaces;
 using web.Repositories.PasswordTokens.Dtos;
@@ -62,6 +64,7 @@ public class SecurityTests : IClassFixture<WebAppFactory>
         var ev = await _factory.CreateEventAsync();
         var shift = await _factory.CreateShiftAsync(ev.Id, 2);
         var other = await _factory.CreateUserAsync($"anden-{Guid.NewGuid():N}@test.local");
+        var group = await With(sp => sp.GetRequiredService<IGroupRepository>().CreateAsync(new CreateGroupDto { Name = "S" + Guid.NewGuid().ToString("N")[..8] }));
 
         // Brugerens egen vagt: kan ikke afmeldes via admin-actionen (K16).
         await AssignAsync(parentId, shift.Id);
@@ -72,7 +75,7 @@ public class SecurityTests : IClassFixture<WebAppFactory>
                  {
                      "/Dashboard", "/Events", $"/Events/Details/{ev.Id}", $"/Events/Open/{ev.Id}", $"/Events/Participants/{ev.Id}",
                      $"/Shifts/Edit/{shift.Id}", $"/Shifts/Assign/{shift.Id}", "/Users", $"/Users/Profile/{other.Id}", $"/Users/Export/{other.Id}",
-                     "/Mailbox", "/Mailbox/Compose"
+                     "/Mailbox", "/Mailbox/Compose", "/Groups", "/Groups/Create", $"/Groups/Edit/{group!.Id}", $"/Groups/Members/{group.Id}"
                  })
         {
             var response = await parent.GetAsync(url);
@@ -87,6 +90,8 @@ public class SecurityTests : IClassFixture<WebAppFactory>
                      ($"/Shifts/Delete/{shift.Id}", ("x", "y")),
                      ($"/Users/Anonymize/{other.Id}", ("x", "y")),
                      ($"/Users/Delete/{other.Id}", ("x", "y")),
+                     ($"/Groups/Delete/{group.Id}", ("x", "y")),
+                     ($"/Groups/AddMembers/{group.Id}", ("UserIds", other.Id.ToString())),
                      ($"/Events/Delete/{ev.Id}", ("x", "y"))
                  })
         {
@@ -97,6 +102,8 @@ public class SecurityTests : IClassFixture<WebAppFactory>
         var stillDraft = await With(sp => sp.GetRequiredService<WebDbContext>().Shifts.Where(x => x.Id == shift.Id).Select(x => x.Status).SingleAsync());
         Assert.Equal(ShiftStatus.Draft, stillDraft);
         Assert.NotNull(await With(sp => sp.GetRequiredService<IUserRepository>().GetByIdAsync(other.Id)));
+        Assert.NotNull(await With(sp => sp.GetRequiredService<IGroupRepository>().GetByIdAsync(group.Id)));
+        Assert.Empty(await With(sp => sp.GetRequiredService<IGroupRepository>().GetMembersAsync(group.Id)));
         Assert.Single(await With(sp => sp.GetRequiredService<IAssignmentRepository>().GetActiveForUserAsync(parentId)));
     }
 
@@ -212,7 +219,7 @@ public class SecurityTests : IClassFixture<WebAppFactory>
         var ev = await _factory.CreateEventAsync();
         var shift = await _factory.CreateShiftAsync(ev.Id, 2);
         var pages = new[] { "/", "/Signup", "/MyShifts", "/Profile", "/Home/Privacy" }.Select(url => (parent, url))
-            .Concat(new[] { "/Dashboard", "/Events", $"/Events/Details/{ev.Id}", $"/Events/Open/{ev.Id}", $"/Shifts/Assign/{shift.Id}", "/Users", "/Users/Create" }
+            .Concat(new[] { "/Dashboard", "/Events", $"/Events/Details/{ev.Id}", $"/Events/Open/{ev.Id}", $"/Shifts/Assign/{shift.Id}", "/Users", "/Users/Create", "/Groups", "/Groups/Create" }
                 .Select(url => (admin, url)));
         foreach (var (client, url) in pages)
         {

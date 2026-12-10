@@ -36,6 +36,8 @@ using web.Managers.Maintenance.Interfaces;
 using web.Managers.Assignments.Interfaces;
 using web.Managers.Enrollment;
 using web.Managers.Enrollment.Interfaces;
+using web.Managers.Groups;
+using web.Managers.Groups.Interfaces;
 using web.Managers.Members;
 using web.Managers.Members.Interfaces;
 using web.Managers.Notifications;
@@ -48,6 +50,8 @@ using web.Repositories.Assignments;
 using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Events;
 using web.Repositories.Events.Interfaces;
+using web.Repositories.Groups;
+using web.Repositories.Groups.Interfaces;
 using web.Repositories.Logs;
 using web.Repositories.Logs.Interfaces;
 using web.Repositories.Notifications;
@@ -227,6 +231,7 @@ builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
 builder.Services.AddScoped<IPushSubscriptionRepository, PushSubscriptionRepository>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IPasswordTokenRepository, PasswordTokenRepository>();
+builder.Services.AddScoped<IGroupRepository, GroupRepository>();
 
 // Managers
 builder.Services.AddScoped<IMemberManager, MemberManager>();
@@ -239,6 +244,7 @@ builder.Services.AddScoped<IReminderManager, ReminderManager>();
 builder.Services.AddScoped<IDashboardManager, DashboardManager>();
 builder.Services.AddScoped<IMailboxManager, MailboxManager>();
 builder.Services.AddScoped<IMaintenanceManager, MaintenanceManager>();
+builder.Services.AddScoped<IGroupManager, GroupManager>();
 
 // Eksterne services
 // Push (light pattern med biblioteket Lib.Net.Http.WebPush). Adressen er abonnementets, så klienten har ingen BaseAddress.
