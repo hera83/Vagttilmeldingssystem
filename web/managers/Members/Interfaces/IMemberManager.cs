@@ -12,11 +12,11 @@ public interface IMemberManager
     Task<MemberDetailsDto?> GetMemberAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gemmer brugerens egen profil og grupper (præcis de valgte; mindst én skal findes) og giver brugeren samme navn som
-    /// profilens fulde navn, så forsiden, menuen, administratorens lister og mails viser det. NoValidGroups, hvis ingen af
-    /// grupperne findes; så gemmes intet.
+    /// Gemmer brugerens egen profil og grupper med barnets navn ved hver (præcis de valgte; mindst én skal findes) og giver
+    /// brugeren samme navn som profilens fulde navn, så forsiden, menuen, administratorens lister og mails viser det.
+    /// NoValidGroups, hvis ingen af grupperne findes; så gemmes intet.
     /// </summary>
-    Task<SaveMemberProfileResultDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default);
+    Task<SaveMemberProfileResultDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, IEnumerable<SetUserGroupDto> groups, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Administratoren retter en bruger: e-mail (brugernavn), navn, administrator og aktiv. Har brugeren en profil,
@@ -39,9 +39,12 @@ public interface IMemberManager
     /// <summary>Alle grupper (til afkrydsning, når en bruger oprettes eller rettes, og på Min profil).</summary>
     Task<List<GroupDto>> GetGroupOptionsAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Id'erne på de grupper, brugeren er medlem af.</summary>
-    Task<List<Guid>> GetGroupIdsAsync(Guid userId, CancellationToken cancellationToken = default);
+    /// <summary>De grupper, brugeren er medlem af, med barnets navn ved hver (til formularerne).</summary>
+    Task<List<UserGroupDto>> GetUserGroupsAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Gør brugeren til medlem af præcis disse grupper. Ukendte grupper ignoreres.</summary>
-    Task SetGroupsAsync(Guid userId, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Gør brugeren til medlem af præcis disse grupper med barnets navn ved hver (tomt = mangler; så er profilen ikke udfyldt).
+    /// Ukendte grupper ignoreres.
+    /// </summary>
+    Task SetGroupsAsync(Guid userId, IEnumerable<SetUserGroupDto> groups, CancellationToken cancellationToken = default);
 }

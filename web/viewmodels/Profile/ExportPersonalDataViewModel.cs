@@ -8,5 +8,4 @@ public class ExportPersonalDataViewModel
     public string Troejestoerrelse { get; set; } = string.Empty;
     public int Vaeskebilletter { get; set; }
     public int Tivoliark { get; set; }
-    public string BarnetsNavn { get; set; } = string.Empty;
 }

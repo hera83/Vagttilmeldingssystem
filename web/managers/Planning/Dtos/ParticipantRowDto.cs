@@ -17,8 +17,12 @@ public class ParticipantRowDto
     public string ShirtSize { get; set; } = string.Empty;
     public int? DrinkTickets { get; set; }
     public int? TivoliSheets { get; set; }
-    public string ChildName { get; set; } = string.Empty;
-    /// <summary>Navnene på brugerens grupper, sorteret efter navn (erstatter klassen, step 24).</summary>
-    public List<string> Groups { get; set; } = [];
+
+    /// <summary>
+    /// Deltagerens børn med gruppe, sorteret efter gruppenavn (step 27). Er begivenheden kun til udvalgte grupper, er det kun
+    /// børnene i de grupper; er deltageren ikke med i nogen af dem (valgt enkeltvis), eller er den til alle, er det alle børn.
+    /// </summary>
+    public List<ParticipantChildDto> Children { get; set; } = [];
+
     public AssignmentSource Source { get; set; }
 }

@@ -5,7 +5,7 @@ using web.ViewModels.Groups;
 
 namespace web.ViewModels.Users;
 
-public class CreateUsersViewModel
+public class CreateUsersViewModel : IGroupChildrenForm
 {
     [Required(ErrorMessage = "Skriv brugerens e-mail.")]
     [EmailAddress(ErrorMessage = "Skriv en gyldig e-mailadresse.")]
@@ -34,6 +34,14 @@ public class CreateUsersViewModel
 
     /// <summary>De grupper, brugeren skal være medlem af (afkrydsningerne <c>GroupIds</c>).</summary>
     public List<Guid> GroupIds { get; set; } = [];
+
+    /// <summary>
+    /// Barnets navn ved hver afkrydset gruppe (<c>ChildNames[&lt;gruppe-id&gt;]</c>). Valgfrit for administratoren (step 27);
+    /// mangler det, er brugerens profil ikke udfyldt, og brugeren skriver det selv på Min profil.
+    /// </summary>
+    [GroupChildNames(required: false)]
+    [Display(Name = "Barnets navn")]
+    public Dictionary<Guid, string?> ChildNames { get; set; } = [];
 
     /// <summary>Kun til visning: alle grupper. Fyldes i controlleren, også når en POST fejler.</summary>
     [BindNever]

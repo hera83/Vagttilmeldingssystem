@@ -4,6 +4,7 @@ using web.Managers.Members.Dtos;
 using web.Repositories.Groups.Dtos;
 using web.Repositories.Users.Dtos;
 using web.Managers.Registration.Dtos;
+using web.ViewModels.Groups;
 
 namespace web.ViewModels.Users;
 
@@ -41,9 +42,9 @@ public static class UsersViewModelMapper
         ShirtSize = member.Profile?.ShirtSize ?? string.Empty,
         DrinkTickets = member.Profile?.DrinkTickets ?? 0,
         TivoliSheets = member.Profile?.TivoliSheets ?? 0,
-        ChildName = member.Profile?.ChildName ?? string.Empty,
         UpdatedText = member.Profile is null ? string.Empty : member.Profile.UpdatedAt.ToDanishDateTimeText(),
-        Groups = member.Groups.ToUserGroupTagViewModels()
+        Groups = member.Groups.ToUserGroupTagViewModels(),
+        Children = member.Groups.Select(x => GroupsViewModelMapper.ToChildText(x.ChildName, x.GroupName)).ToList()
     };
 
     private static List<UserGroupTagViewModel> ToUserGroupTagViewModels(this List<UserGroupDto> groups) =>

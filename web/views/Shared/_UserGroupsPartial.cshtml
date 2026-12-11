@@ -1,5 +1,5 @@
 @model web.ViewModels.Groups.GroupChoicesViewModel
-@* Grupper i formularerne Opret bruger og Ret bruger. Uden grupper vises en henvisning til at oprette dem. *@
+@* Grupper og barnets navn ved hver (step 27) i formularerne Opret bruger og Ret bruger. Uden grupper vises en henvisning til at oprette dem. *@
 <div class="field">
     @if (Model.Options.Count == 0)
     {
@@ -9,6 +9,6 @@
     else
     {
         <partial name="_GroupChoicesPartial" model="Model" />
-        <span class="help">Sæt kryds ved de grupper, brugeren skal være medlem af. Det kan også ændres under Brugere → Grupper, og brugeren kan selv vælge grupper på Min profil (mindst én).</span>
+        <span class="help">Sæt kryds ved de grupper, brugeren skal være medlem af. Barnets navn kan du skrive nu eller lade brugeren skrive på Min profil; indtil det er skrevet, er brugerens profil ikke udfyldt. Grupperne kan også ændres under Brugere → Grupper, og brugeren kan selv vælge grupper på Min profil (mindst én).</span>
     }
 </div>

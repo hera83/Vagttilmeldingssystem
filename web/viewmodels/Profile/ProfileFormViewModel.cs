@@ -7,9 +7,10 @@ namespace web.ViewModels.Profile;
 
 /// <summary>
 /// Fælles felter og validering for Min profil og (step 25) Opret bruger på login-siden
-/// (views/Shared/_ProfileFieldsPartial.cshtml). Grupperne erstatter klassen (step 24): mindst én skal vælges.
+/// (views/Shared/_ProfileFieldsPartial.cshtml). Grupperne erstatter klassen (step 24): mindst én skal vælges, og barnets
+/// navn skrives ved hver gruppe (step 27).
 /// </summary>
-public abstract class ProfileFormViewModel : IValidatableObject
+public abstract class ProfileFormViewModel : IValidatableObject, IGroupChildrenForm
 {
     [Required(ErrorMessage = "Skriv dit fulde navn.")]
     [StringLength(200, ErrorMessage = "Navnet må højst være {1} tegn.")]
@@ -41,15 +42,15 @@ public abstract class ProfileFormViewModel : IValidatableObject
     [Display(Name = "Tivolibilletter (ark)")]
     public int? TivoliSheets { get; set; }
 
-    [Required(ErrorMessage = "Skriv barnets navn.")]
-    [StringLength(200, ErrorMessage = "Barnets navn må højst være {1} tegn.")]
-    [Display(Name = "Barnets navn")]
-    public string ChildName { get; set; } = string.Empty;
-
     /// <summary>De grupper, brugeren er medlem af (afkrydsningerne <c>GroupIds</c>). Mindst én, flere er tilladt.</summary>
     [MinLength(1, ErrorMessage = "Vælg mindst én gruppe.")]
     [Display(Name = "Grupper")]
     public List<Guid> GroupIds { get; set; } = [];
+
+    /// <summary>Barnets navn ved hver afkrydset gruppe (felterne <c>ChildNames[&lt;gruppe-id&gt;]</c>). Påkrævet (step 27).</summary>
+    [GroupChildNames(required: true)]
+    [Display(Name = "Barnets navn")]
+    public Dictionary<Guid, string?> ChildNames { get; set; } = [];
 
     /// <summary>Kun til visning: alle grupper. Fyldes i controlleren, også når en POST fejler.</summary>
     [BindNever]

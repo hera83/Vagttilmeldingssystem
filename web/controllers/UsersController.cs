@@ -80,7 +80,7 @@ public class UsersController(
             switch (invited.Status)
             {
                 case InviteUserStatus.Success:
-                    await memberManager.SetGroupsAsync(invited.User!.Id, model.GroupIds, cancellationToken);
+                    await memberManager.SetGroupsAsync(invited.User!.Id, model.ToSetUserGroupDtos(), cancellationToken);
                     TempData["Success"] = $"Brugeren {invited.User!.DisplayName} er oprettet, og der er sendt en invitation til {invited.User.UserName}.";
                     return RedirectToAction(nameof(Index));
                 case InviteUserStatus.UserNameTaken:
@@ -103,7 +103,7 @@ public class UsersController(
             return View(model);
         }
 
-        await memberManager.SetGroupsAsync(created.Id, model.GroupIds, cancellationToken);
+        await memberManager.SetGroupsAsync(created.Id, model.ToSetUserGroupDtos(), cancellationToken);
         TempData["Success"] = $"Brugeren {created.DisplayName} er oprettet.";
         return RedirectToAction(nameof(Index));
     }
@@ -118,7 +118,7 @@ public class UsersController(
         }
 
         var model = user.ToEditUsersViewModel(UserPrincipalFactory.GetUserId(User));
-        model.GroupIds = await memberManager.GetGroupIdsAsync(id, cancellationToken);
+        model.SetGroups(await memberManager.GetUserGroupsAsync(id, cancellationToken));
         model.GroupOptions = await GetGroupOptionsAsync(cancellationToken);
         return View(model);
     }
@@ -159,7 +159,7 @@ public class UsersController(
             return NotFound();
         }
 
-        await memberManager.SetGroupsAsync(id, model.GroupIds, cancellationToken);
+        await memberManager.SetGroupsAsync(id, model.ToSetUserGroupDtos(), cancellationToken);
 
         // Ny e-mail på egen konto giver ny security stamp: log ind igen, så administratoren ikke bliver smidt ud.
         if (isCurrentUser && result.UserNameChanged)

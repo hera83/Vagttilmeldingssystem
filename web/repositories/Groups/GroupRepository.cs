@@ -91,7 +91,8 @@ public class GroupRepository(WebDbContext dbContext) : IGroupRepository
              UserId = u.Id,
              DisplayName = u.DisplayName,
              UserName = u.UserName,
-             IsActive = u.IsActive
+             IsActive = u.IsActive,
+             ChildName = m.ChildName
          }).ToListAsync(cancellationToken);
 
     public async Task<int> AddMembersAsync(Guid groupId, IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
@@ -102,6 +103,7 @@ public class GroupRepository(WebDbContext dbContext) : IGroupRepository
             return 0;
         }
 
+        // Medlemmerne får intet barn: forælderen skriver navnet på Min profil (profilen er ikke udfyldt imens).
         // Andet forsøg, hvis en anden administrator tilføjede de samme brugere lige imellem (det unikke index slog til).
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -150,20 +152,30 @@ public class GroupRepository(WebDbContext dbContext) : IGroupRepository
         from m in dbContext.GroupMembers.AsNoTracking()
         join g in dbContext.Groups on m.GroupId equals g.Id
         orderby g.Name
-        select new UserGroupDto { UserId = m.UserId, GroupId = g.Id, GroupName = g.Name };
+        select new UserGroupDto { UserId = m.UserId, GroupId = g.Id, GroupName = g.Name, ChildName = m.ChildName };
 
-    public async Task<int> SetUserGroupsAsync(Guid userId, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
+    public async Task<int> SetUserGroupsAsync(Guid userId, IEnumerable<SetUserGroupDto> groups, CancellationToken cancellationToken = default)
     {
-        var wanted = groupIds.Distinct().ToList();
+        // Samme gruppe to gange: den første tæller. Barnets navn trimmes og afkortes til kolonnens længde.
+        var wanted = groups
+            .GroupBy(x => x.GroupId)
+            .ToDictionary(x => x.Key, x => ToChildName(x.First().ChildName));
+        var wantedIds = wanted.Keys.ToList();
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var valid = (await dbContext.Groups.Where(g => wanted.Contains(g.Id)).Select(g => g.Id).ToListAsync(cancellationToken)).ToHashSet();
+            var valid = (await dbContext.Groups.Where(g => wantedIds.Contains(g.Id)).Select(g => g.Id).ToListAsync(cancellationToken)).ToHashSet();
             var current = await dbContext.GroupMembers.Where(m => m.UserId == userId).ToListAsync(cancellationToken);
 
             dbContext.GroupMembers.RemoveRange(current.Where(m => !valid.Contains(m.GroupId)));
+            foreach (var member in current.Where(m => valid.Contains(m.GroupId)))
+            {
+                member.ChildName = wanted[member.GroupId];
+            }
+
             var currentIds = current.Select(m => m.GroupId).ToHashSet();
-            dbContext.GroupMembers.AddRange(valid.Where(id => !currentIds.Contains(id)).Select(id => new GroupMember { GroupId = id, UserId = userId }));
+            dbContext.GroupMembers.AddRange(valid.Where(id => !currentIds.Contains(id))
+                .Select(id => new GroupMember { GroupId = id, UserId = userId, ChildName = wanted[id] }));
 
             try
             {
@@ -181,6 +193,12 @@ public class GroupRepository(WebDbContext dbContext) : IGroupRepository
 
     public async Task<int> DeleteMembershipsForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
         await dbContext.GroupMembers.Where(m => m.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+
+    private static string ToChildName(string? value)
+    {
+        var trimmed = value?.Trim() ?? string.Empty;
+        return trimmed.Length > GroupMember.ChildNameMaxLength ? trimmed[..GroupMember.ChildNameMaxLength].TrimEnd() : trimmed;
+    }
 
     private static bool IsConstraintViolation(DbUpdateException ex) => ex.InnerException is SqliteException { SqliteErrorCode: 19 };
 }

@@ -54,12 +54,6 @@
 </div>
 
 <div class="field">
-    <label asp-for="ChildName" class="required"></label>
-    <input asp-for="ChildName" autocomplete="off" />
-    <span asp-validation-for="ChildName"></span>
-</div>
-
-<div class="field">
     @if (Model.GroupOptions.Count == 0)
     {
         <strong class="required">Grupper</strong>
@@ -67,8 +61,8 @@
     }
     else
     {
-        <partial name="_GroupChoicesPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds, showMemberCount: false, required: true))" />
-        <span class="help">Vælg mindst én gruppe, fx dit barns klasse. Har du børn i flere grupper, så vælg dem alle.</span>
+        <partial name="_GroupChoicesPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds, showMemberCount: false, required: true, childNames: Model.ChildNames, childRequired: true))" />
+        <span class="help">Sæt kryds ved dit barns klasse, og skriv barnets navn. Har du børn i flere klasser, så sæt kryds ved dem alle, og skriv navnet ved hver. Har du to børn i samme klasse, så skriv begge navne i feltet.</span>
     }
     <span asp-validation-for="GroupIds"></span>
 </div>

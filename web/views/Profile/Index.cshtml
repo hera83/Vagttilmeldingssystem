@@ -11,9 +11,16 @@
 
 @if (!Model.IsComplete)
 {
+    var missing = Model.GroupsMissingChild;
     <div class="alert alert-warning" role="status">
         <icon name="info" />
-        <p><strong>Udfyld alle felter med *.</strong> Du kan først tilmelde dig vagter, når din profil er udfyldt.</p>
+        <p>
+            <strong>Udfyld alle felter med *.</strong> Du kan først tilmelde dig vagter, når din profil er udfyldt.
+            @if (missing.Count > 0)
+            {
+                <text>Skriv barnets navn ved @(missing.Count == 1 ? missing[0] : string.Join(", ", missing.Take(missing.Count - 1)) + " og " + missing[^1]).</text>
+            }
+        </p>
     </div>
 }
 

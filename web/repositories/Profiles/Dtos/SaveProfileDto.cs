@@ -8,5 +8,4 @@ public class SaveProfileDto
     public string ShirtSize { get; set; } = string.Empty;
     public int DrinkTickets { get; set; }
     public int TivoliSheets { get; set; }
-    public string ChildName { get; set; } = string.Empty;
 }

@@ -38,7 +38,7 @@
 
         <label class="checkbox"><input asp-for="IsAdmin" /> @Html.DisplayNameFor(m => m.IsAdmin)</label>
 
-        <partial name="_UserGroupsPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds))" />
+        <partial name="_UserGroupsPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds, childNames: Model.ChildNames))" />
 
         <div class="form-actions">
             <button type="submit" class="btn btn-primary"><icon name="check" />Opret bruger</button>

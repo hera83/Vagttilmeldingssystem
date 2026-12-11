@@ -30,7 +30,7 @@
         <label class="checkbox"><input asp-for="IsAdmin" /> @Html.DisplayNameFor(m => m.IsAdmin)</label>
         <label class="checkbox"><input asp-for="IsActive" /> @Html.DisplayNameFor(m => m.IsActive)</label>
 
-        <partial name="_UserGroupsPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds))" />
+        <partial name="_UserGroupsPartial" model="@(new web.ViewModels.Groups.GroupChoicesViewModel(Model.GroupOptions, Model.GroupIds, childNames: Model.ChildNames))" />
 
         @if (Model.IsCurrentUser)
         {

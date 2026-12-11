@@ -7,6 +7,7 @@ using web.Managers.Planning.Interfaces;
 using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Events.Dtos;
 using web.Repositories.Events.Interfaces;
+using web.Repositories.Groups.Dtos;
 using web.Repositories.Groups.Interfaces;
 using web.Repositories.Profiles.Interfaces;
 using web.Repositories.Shifts.Dtos;
@@ -236,6 +237,16 @@ public class PlanningManager(
         return await eventRepository.DeleteAsync(eventId, cancellationToken) ? PlanningResult.Success : PlanningResult.EventNotFound;
     }
 
+    // Børnene i begivenhedens grupper. Er der ingen (begivenhed til alle, eller deltageren er valgt enkeltvis), alle børnene.
+    private static List<ParticipantChildDto> ChildrenInEvent(IEnumerable<UserGroupDto> memberships, HashSet<Guid> eventGroupIds)
+    {
+        var all = memberships.ToList();
+        var inEvent = all.Where(x => eventGroupIds.Contains(x.GroupId)).ToList();
+        return (inEvent.Count > 0 ? inEvent : all)
+            .Select(x => new ParticipantChildDto { GroupName = x.GroupName, ChildName = x.ChildName })
+            .ToList();
+    }
+
     // Vagten skal starte på en dag (dansk tid) inden for begivenhedens periode.
     private static bool IsWithinPeriod(EventDto item, DateTime startUtc)
     {
@@ -254,7 +265,12 @@ public class PlanningManager(
         var participants = await assignmentRepository.GetActiveForEventAsync(eventId, cancellationToken);
         var profiles = await profileRepository.GetByUserIdsAsync(participants.Select(x => x.UserId), cancellationToken);
         var groups = (await groupRepository.GetMembershipsForUsersAsync(participants.Select(x => x.UserId), cancellationToken))
-            .ToLookup(x => x.UserId, x => x.GroupName);
+            .ToLookup(x => x.UserId);
+
+        // Kun til udvalgte grupper: børnene i begivenhedens grupper (truffet af brugeren i step 27).
+        var eventGroupIds = item.Audience == EventAudience.Selected
+            ? (await eventRepository.GetAudienceAsync(eventId, cancellationToken))?.GroupIds.ToHashSet() ?? []
+            : [];
         return new ParticipantListDto
         {
             Event = item,
@@ -272,8 +288,7 @@ public class PlanningManager(
                     ShirtSize = profile?.ShirtSize ?? string.Empty,
                     DrinkTickets = profile?.DrinkTickets,
                     TivoliSheets = profile?.TivoliSheets,
-                    ChildName = profile?.ChildName ?? string.Empty,
-                    Groups = groups[x.UserId].ToList(),
+                    Children = ChildrenInEvent(groups[x.UserId], eventGroupIds),
                     Source = x.Source
                 };
             }).ToList()

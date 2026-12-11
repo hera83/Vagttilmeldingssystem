@@ -25,16 +25,17 @@ public static partial class MailTemplates
         "Har du ikke regnet med at blive oprettet, kan du se bort fra mailen.");
 
     /// <summary>
-    /// Velkomstmail efter oprettelse på login-siden (step 26). Kun brugerens egne oplysninger og aldrig adgangskoden.
+    /// Velkomstmail efter oprettelse på login-siden (step 26) med børnene og deres grupper (step 27). Kun brugerens egne oplysninger og aldrig adgangskoden.
     /// Linkene udelades, når App:Domain ikke er sat. Den sidste linje er advarslen, hvis en anden har brugt e-mailen.
     /// </summary>
-    public static MailText Welcome(string userName, IReadOnlyList<string> groupNames, string? loginLink, string? installLink)
+    public static MailText Welcome(string userName, IReadOnlyList<MailChildLine> children, string? loginLink, string? installLink)
     {
         var body = new StringBuilder("Din bruger i Vagttilmelding er oprettet. Her kan du se ledige vagter og tilmelde dig, fx til skolefesten.\n\n");
         body.Append($"Du logger ind med din e-mail: {userName}");
-        if (groupNames.Count > 0)
+        if (children.Count > 0)
         {
-            body.Append($"\n{(groupNames.Count == 1 ? "Din gruppe" : "Dine grupper")}: {string.Join(", ", groupNames)}");
+            // Barnets navn og gruppen (klassen) står sammen, fx "Dine børn: Anna Hansen (6A), Peter Hansen (6B)" (step 27).
+            body.Append($"\n{(children.Count == 1 ? "Dit barn" : "Dine børn")}: {string.Join(", ", children)}");
         }
 
         if (loginLink is not null)

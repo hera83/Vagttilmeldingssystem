@@ -22,7 +22,7 @@ public class ProfileWithoutGroupsTests : IClassFixture<WebAppFactory>
 
         Assert.Contains("Der er ingen grupper endnu, så du kan ikke vælge en.", await client.GetHtmlAsync("/Profile"));
 
-        var fields = ProfileTests.ValidProfile(Guid.NewGuid()).Where(x => x.Key != "GroupIds").ToList();
+        var fields = ProfileTests.ProfileFieldsOnly();
         var response = await client.PostFormAsync("/Profile", "/Profile", fields);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Vælg mindst én gruppe.", await response.Content.ReadAsStringAsync());

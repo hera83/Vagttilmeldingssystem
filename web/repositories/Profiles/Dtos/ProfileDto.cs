@@ -9,9 +9,11 @@ public class ProfileDto
     public string ShirtSize { get; set; } = string.Empty;
     public int DrinkTickets { get; set; }
     public int TivoliSheets { get; set; }
-    public string ChildName { get; set; } = string.Empty;
 
-    /// <summary>Alle påkrævede felter er udfyldt, og brugeren er medlem af mindst én gruppe (krav K02/K03, step 24).</summary>
+    /// <summary>
+    /// Alle påkrævede felter er udfyldt, brugeren er medlem af mindst én gruppe, og hver gruppe har barnets navn
+    /// (krav K02/K03, step 24 og 27).
+    /// </summary>
     public bool IsComplete { get; set; }
     public bool EmailNotifications { get; set; } = true;
 

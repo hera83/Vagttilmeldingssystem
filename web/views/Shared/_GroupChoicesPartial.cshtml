@@ -1,22 +1,80 @@
 @model web.ViewModels.Groups.GroupChoicesViewModel
+@using web.Data.Models
 @* Afkrydsningsliste over grupper. Felterne hedder GroupIds, så de bindes til ViewModel'ens GroupIds.
-   Har GroupIds en fejl i ModelState, får felterne input-validation-error, så site.js markerer dem for skærmlæsere. *@
+   Har GroupIds en fejl i ModelState, får felterne input-validation-error, så site.js markerer dem for skærmlæsere.
+   Med ChildNames (step 27) står feltet Barnets navn ved hver gruppe (ChildNames[<gruppe-id>]). site.js viser det kun,
+   når gruppen er afkrydset; uden JavaScript står alle felterne, og navne ved grupper uden kryds ignoreres. Fejlen ligger
+   i ModelState på ChildNames[<gruppe-id>] (GroupChildNamesAttribute), og teksten med gruppens navn skrives her. *@
 @{
     var invalid = ViewData.ModelState.TryGetValue("GroupIds", out var groupState) && groupState.Errors.Count > 0;
 }
-<fieldset class="choice-list choice-list-compact">
-    <legend class="@(Model.Required ? "required" : null)">Grupper</legend>
-    @foreach (var group in Model.Options)
+@if (!Model.WithChildNames)
+{
+    <fieldset class="choice-list choice-list-compact">
+        <legend class="@(Model.Required ? "required" : null)">Grupper</legend>
+        @foreach (var group in Model.Options)
+        {
+            <label class="choice">
+                <input type="checkbox" name="GroupIds" value="@group.Id" checked="@Model.SelectedIds.Contains(group.Id)" class="@(invalid ? "input-validation-error" : null)" />
+                <span class="choice-main">
+                    <strong>@group.Name</strong>
+                    @if (Model.ShowMemberCount)
+                    {
+                        <span class="muted small">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</span>
+                    }
+                </span>
+            </label>
+        }
+    </fieldset>
+}
+else
+{
+    var shownChildErrors = 0;
+    <fieldset class="choice-list group-children" data-group-children>
+        <legend class="@(Model.Required ? "required" : null)">Grupper og børn</legend>
+        @foreach (var group in Model.Options)
+        {
+            var key = $"ChildNames[{group.Id}]";
+            var inputId = $"ChildNames_{group.Id:N}";
+            var childName = Model.ChildNames!.GetValueOrDefault(group.Id) ?? string.Empty;
+            var childError = ViewData.ModelState.TryGetValue(key, out var childState) && childState.Errors.Count > 0;
+            var selected = Model.SelectedIds.Contains(group.Id);
+            <div class="group-child">
+                <label class="choice">
+                    <input type="checkbox" name="GroupIds" value="@group.Id" checked="@selected" class="@(invalid ? "input-validation-error" : null)"
+                           data-group-child-toggle aria-controls="@($"{inputId}_field")" />
+                    <span class="choice-main">
+                        <strong>@group.Name</strong>
+                        @if (Model.ShowMemberCount)
+                        {
+                            <span class="muted small">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</span>
+                        }
+                    </span>
+                </label>
+                <div class="group-child-name" id="@($"{inputId}_field")" data-group-child-field>
+                    <label for="@inputId" class="@(Model.ChildRequired ? "required" : null)">Barnets navn i @group.Name</label>
+                    <input type="text" id="@inputId" name="@key" value="@childName" maxlength="@GroupMember.ChildNameMaxLength" autocomplete="off"
+                           class="@(childError ? "input-validation-error" : null)" />
+                    @if (childError && selected)
+                    {
+                        shownChildErrors++;
+                        <span class="field-validation-error" data-valmsg-for="@key">
+                            @(childName.Trim().Length > GroupMember.ChildNameMaxLength
+                                ? $"Barnets navn i {group.Name} må højst være {GroupMember.ChildNameMaxLength} tegn."
+                                : $"Skriv barnets navn i {group.Name}.")
+                        </span>
+                    }
+                </div>
+            </div>
+        }
+    </fieldset>
+    @* Fejl ved en gruppe, der ikke står på listen (slettet imens eller manipuleret): vis den generelle tekst. *@
+    var otherChildErrors = ViewData.ModelState
+        .Where(x => x.Key.StartsWith("ChildNames[", StringComparison.Ordinal) && x.Value is { Errors.Count: > 0 })
+        .Select(x => x.Value!.Errors[0].ErrorMessage)
+        .ToList();
+    if (otherChildErrors.Count > shownChildErrors)
     {
-        <label class="choice">
-            <input type="checkbox" name="GroupIds" value="@group.Id" checked="@Model.SelectedIds.Contains(group.Id)" class="@(invalid ? "input-validation-error" : null)" />
-            <span class="choice-main">
-                <strong>@group.Name</strong>
-                @if (Model.ShowMemberCount)
-                {
-                    <span class="muted small">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</span>
-                }
-            </span>
-        </label>
+        <span class="field-validation-error">@otherChildErrors[0]</span>
     }
-</fieldset>
+}

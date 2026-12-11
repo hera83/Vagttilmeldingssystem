@@ -243,6 +243,27 @@
         invalid[0].focus();
     }
 
+    // Grupper og børn (_GroupChoicesPartial med barnets navn, step 27): feltet Barnets navn vises kun ved afkrydsede grupper.
+    // Uden JavaScript står alle felterne, og navne ved grupper uden kryds ignoreres af serveren.
+    document.querySelectorAll('[data-group-children]').forEach(function (root) {
+        root.querySelectorAll('.group-child').forEach(function (item) {
+            var toggle = item.querySelector('[data-group-child-toggle]');
+            var field = item.querySelector('[data-group-child-field]');
+            if (!toggle || !field) { return; }
+            function update() {
+                field.hidden = !toggle.checked;
+                toggle.setAttribute('aria-expanded', toggle.checked ? 'true' : 'false');
+            }
+            toggle.addEventListener('change', function () {
+                update();
+                // Ny gruppe: skriv barnets navn med det samme.
+                var input = field.querySelector('input');
+                if (toggle.checked && input && input.value.trim() === '') { input.focus(); }
+            });
+            update();
+        });
+    });
+
     // Målgruppen på en begivenhed (_EventAudiencePartial): lister over grupper og brugere vises kun ved "Udvalgte grupper og
     // brugere", brugerlisten kan søges, og antallet af valgte vises. Uden JavaScript er alt synligt og virker alligevel.
     document.querySelectorAll('[data-audience]').forEach(function (root) {

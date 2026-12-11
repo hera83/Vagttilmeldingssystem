@@ -64,7 +64,8 @@ public class EventAudienceTests : IClassFixture<WebAppFactory>
                     ?? throw new InvalidOperationException("Gruppen findes allerede.");
         if (memberIds.Length > 0)
         {
-            await _factory.WithServiceAsync<IGroupRepository, int>(r => r.AddMembersAsync(group.Id, memberIds));
+            // Med barnets navn, så forældrenes profiler stadig er udfyldt (step 27).
+            await _factory.AddMembersWithChildAsync(group.Id, memberIds);
         }
 
         return group;

@@ -39,6 +39,14 @@
                         <span class="person-main">
                             <strong>@member.DisplayName</strong>@if (!member.IsActive){<span class="badge badge-draft"> Deaktiveret</span>}
                             <span class="muted small">@member.UserName</span>
+                            @if (string.IsNullOrWhiteSpace(member.ChildName))
+                            {
+                                <span class="small missing-note"><icon name="info" />Barnets navn mangler</span>
+                            }
+                            else
+                            {
+                                <span class="small">Barn: @member.ChildName</span>
+                            }
                         </span>
                         <form asp-action="RemoveMember" asp-route-id="@Model.GroupId" method="post" data-confirm-title="Fjern fra gruppen" data-confirm="Vil du fjerne @member.DisplayName fra @Model.GroupName?">
                             <input type="hidden" name="userId" value="@member.UserId" />
@@ -56,7 +64,7 @@
             <span class="card-icon"><icon name="user-plus" /></span>
             <div>
                 <h2 id="candidates-title">Tilføj medlemmer</h2>
-                <p>Søg på navn eller e-mail, sæt kryds ved dem, der skal med, og tilføj dem alle på én gang.</p>
+                <p>Søg på navn eller e-mail, sæt kryds ved dem, der skal med, og tilføj dem alle på én gang. Barnets navn skriver brugeren selv på Min profil (eller du under Ret bruger).</p>
             </div>
         </div>
 

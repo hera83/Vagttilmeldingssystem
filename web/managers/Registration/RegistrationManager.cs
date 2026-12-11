@@ -54,10 +54,14 @@ public class RegistrationManager(
             return new RegisterResultDto { Status = RegisterStatus.Closed };
         }
 
-        var existingGroups = await groupRepository.GetAllAsync(cancellationToken);
-        var groups = existingGroups.Where(x => dto.GroupIds.Contains(x.Id)).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        var groupIds = groups.Select(x => x.Id).ToList();
-        if (groupIds.Count == 0)
+        // Kun grupper, der findes (samme gruppe to gange: den første tæller), sorteret efter navn til velkomstmailen.
+        var chosen = dto.Groups.GroupBy(x => x.GroupId).ToDictionary(x => x.Key, x => x.First().ChildName.Trim());
+        var groups = (await groupRepository.GetAllAsync(cancellationToken))
+            .Where(x => chosen.ContainsKey(x.Id))
+            .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(x => new { Group = x, ChildName = chosen[x.Id] })
+            .ToList();
+        if (groups.Count == 0)
         {
             return new RegisterResultDto { Status = RegisterStatus.NoValidGroups };
         }
@@ -75,10 +79,11 @@ public class RegistrationManager(
             return new RegisterResultDto { Status = RegisterStatus.UserNameTaken };
         }
 
-        // Grupperne før profilen, så profilen er komplet, når den er gemt (step 24).
-        await groupRepository.SetUserGroupsAsync(user.Id, groupIds, cancellationToken);
+        // Grupperne (med børnene) før profilen, så profilen er komplet, når den er gemt (step 24 og 27).
+        await groupRepository.SetUserGroupsAsync(user.Id,
+            groups.Select(x => new SetUserGroupDto { GroupId = x.Group.Id, ChildName = x.ChildName }), cancellationToken);
         await profileRepository.SaveAsync(user.Id, dto.Profile, cancellationToken);
-        await QueueWelcomeAsync(user, groups.Select(x => x.Name).ToList(), cancellationToken);
+        await QueueWelcomeAsync(user, groups.Select(x => new MailChildLine(x.ChildName, x.Group.Name)).ToList(), cancellationToken);
         return new RegisterResultDto { Status = RegisterStatus.Success, User = user };
     }
 
@@ -87,10 +92,10 @@ public class RegistrationManager(
     /// Sendes altid (ligesom mails om adgangskoden), fordi den også advarer, hvis en anden har brugt e-mailen.
     /// Er mail ikke sat op, springer køen beskeden over.
     /// </summary>
-    private async Task QueueWelcomeAsync(UserDto user, IReadOnlyList<string> groupNames, CancellationToken cancellationToken)
+    private async Task QueueWelcomeAsync(UserDto user, IReadOnlyList<MailChildLine> children, CancellationToken cancellationToken)
     {
         var loginLink = appLinks.TryAbsolute("/Account/Login");
-        var mail = MailTemplates.Welcome(user.UserName, groupNames, loginLink, appLinks.TryAbsolute("/Home/Install"));
+        var mail = MailTemplates.Welcome(user.UserName, children, loginLink, appLinks.TryAbsolute("/Home/Install"));
         await notificationRepository.CreateManyAsync(
         [
             new CreateNotificationDto

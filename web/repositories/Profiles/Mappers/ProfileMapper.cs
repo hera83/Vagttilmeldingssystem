@@ -7,12 +7,13 @@ namespace web.Repositories.Profiles.Mappers;
 public static class ProfileMapper
 {
     /// <summary>
-    /// Det ene sted, der afgør, om en profil er komplet: alle felter er udfyldt, og brugeren er medlem af mindst én gruppe
-    /// (step 24). Medlemskabet slås op i samme forespørgsel. Kan oversættes til SQL.
+    /// Det ene sted, der afgør, om en profil er komplet: alle felter er udfyldt, brugeren er medlem af mindst én gruppe
+    /// (step 24), og hver gruppe har barnets navn (step 27). Medlemskaberne slås op i samme forespørgsel. Kan oversættes til SQL.
     /// </summary>
     public static Expression<Func<Profile, bool>> IsCompleteExpression(IQueryable<GroupMember> groupMembers) => x =>
-        x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" && x.ChildName != "" &&
-        groupMembers.Any(m => m.UserId == x.UserId);
+        x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" &&
+        groupMembers.Any(m => m.UserId == x.UserId) &&
+        !groupMembers.Any(m => m.UserId == x.UserId && m.ChildName == "");
 
     /// <summary>Projektion til <see cref="ProfileDto"/>. <c>IsComplete</c> bruger samme betingelse som <see cref="IsCompleteExpression"/>.</summary>
     public static Expression<Func<Profile, ProfileDto>> ToDtoExpression(IQueryable<GroupMember> groupMembers) => x => new ProfileDto
@@ -24,9 +25,9 @@ public static class ProfileMapper
         ShirtSize = x.ShirtSize,
         DrinkTickets = x.DrinkTickets,
         TivoliSheets = x.TivoliSheets,
-        ChildName = x.ChildName,
-        IsComplete = x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" && x.ChildName != "" &&
-            groupMembers.Any(m => m.UserId == x.UserId),
+        IsComplete = x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" &&
+            groupMembers.Any(m => m.UserId == x.UserId) &&
+            !groupMembers.Any(m => m.UserId == x.UserId && m.ChildName == ""),
         EmailNotifications = x.EmailNotifications,
         UpdatedAt = x.UpdatedAt
     };
@@ -46,6 +47,5 @@ public static class ProfileMapper
         entity.ShirtSize = dto.ShirtSize.Trim();
         entity.DrinkTickets = dto.DrinkTickets;
         entity.TivoliSheets = dto.TivoliSheets;
-        entity.ChildName = dto.ChildName.Trim();
     }
 }

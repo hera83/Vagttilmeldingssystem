@@ -73,17 +73,17 @@ public class MemberManager(
         };
     }
 
-    public async Task<SaveMemberProfileResultDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
+    public async Task<SaveMemberProfileResultDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, IEnumerable<SetUserGroupDto> groups, CancellationToken cancellationToken = default)
     {
         // Mindst én gruppe er påkrævet (step 24). Findes ingen af de valgte (slettet imens eller manipuleret), gemmes intet.
         var existing = (await groupRepository.GetAllAsync(cancellationToken)).Select(x => x.Id).ToHashSet();
-        var valid = groupIds.Where(existing.Contains).Distinct().ToList();
+        var valid = groups.Where(x => existing.Contains(x.GroupId)).DistinctBy(x => x.GroupId).ToList();
         if (valid.Count == 0)
         {
             return new SaveMemberProfileResultDto { Status = SaveMemberProfileStatus.NoValidGroups };
         }
 
-        // Grupperne først: profilen hentes igen bagefter, og "komplet" kræver mindst én gruppe.
+        // Grupperne (med børnene) først: profilen hentes igen bagefter, og "komplet" kræver mindst én gruppe og et barn ved hver.
         await groupRepository.SetUserGroupsAsync(userId, valid, cancellationToken);
         var profile = await profileRepository.SaveAsync(userId, dto, cancellationToken);
 
@@ -167,11 +167,11 @@ public class MemberManager(
     public Task<List<GroupDto>> GetGroupOptionsAsync(CancellationToken cancellationToken = default) =>
         groupRepository.GetAllAsync(cancellationToken);
 
-    public async Task<List<Guid>> GetGroupIdsAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        (await groupRepository.GetMembershipsForUserAsync(userId, cancellationToken)).Select(x => x.GroupId).ToList();
+    public Task<List<UserGroupDto>> GetUserGroupsAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        groupRepository.GetMembershipsForUserAsync(userId, cancellationToken);
 
-    public async Task SetGroupsAsync(Guid userId, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
+    public async Task SetGroupsAsync(Guid userId, IEnumerable<SetUserGroupDto> groups, CancellationToken cancellationToken = default)
     {
-        await groupRepository.SetUserGroupsAsync(userId, groupIds, cancellationToken);
+        await groupRepository.SetUserGroupsAsync(userId, groups, cancellationToken);
     }
 }

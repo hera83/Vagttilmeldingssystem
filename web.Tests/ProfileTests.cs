@@ -12,7 +12,10 @@ public class ProfileTests : IClassFixture<WebAppFactory>
 
     public ProfileTests(WebAppFactory factory) => _factory = factory;
 
-    /// <summary>En gyldig profil som formularfelter. Grupperne erstatter klassen (step 24): mindst én skal med.</summary>
+    /// <summary>
+    /// En gyldig profil som formularfelter. Grupperne erstatter klassen (step 24): mindst én skal med, og barnets navn står
+    /// ved gruppen (step 27).
+    /// </summary>
     public static List<KeyValuePair<string, string>> ValidProfile(Guid groupId, string tivoliSheets = "1", string drinkTickets = "4", string shirtSize = "M") =>
     [
         new("FullName", "Mette Hansen"),
@@ -21,9 +24,19 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         new("ShirtSize", shirtSize),
         new("DrinkTickets", drinkTickets),
         new("TivoliSheets", tivoliSheets),
-        new("ChildName", "Frederik Hansen"),
-        new("GroupIds", groupId.ToString())
+        .. Group(groupId, "Frederik Hansen")
     ];
+
+    /// <summary>Afkrydsning af en gruppe og barnets navn ved den (felterne GroupIds og ChildNames[&lt;id&gt;]).</summary>
+    public static List<KeyValuePair<string, string>> Group(Guid groupId, string childName) =>
+    [
+        new("GroupIds", groupId.ToString()),
+        new($"ChildNames[{groupId}]", childName)
+    ];
+
+    /// <summary>Profilfelterne uden grupper og børn.</summary>
+    public static List<KeyValuePair<string, string>> ProfileFieldsOnly() =>
+        ValidProfile(Guid.Empty).Where(x => x.Key != "GroupIds" && !x.Key.StartsWith("ChildNames[", StringComparison.Ordinal)).ToList();
 
     private async Task<(HttpClient Client, Guid UserId)> NewUserAsync()
     {
@@ -87,7 +100,7 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         await Assert.ThrowsAsync<DbUpdateException>(() =>
             _factory.WithServiceAsync<IProfileRepository, ProfileDto>(r => r.SaveAsync(user.Id, new SaveProfileDto
             {
-                FullName = "X", Address = "X", Phone = "12345678", ShirtSize = "M", ChildName = "X",
+                FullName = "X", Address = "X", Phone = "12345678", ShirtSize = "M",
                 TivoliSheets = 3
             })));
     }
@@ -257,7 +270,7 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         var (client, userId) = await NewUserAsync();
 
         var fields = ValidProfile(a.Id);
-        fields.Add(new("GroupIds", b.Id.ToString()));
+        fields.AddRange(Group(b.Id, "Ida Hansen"));
         Assert.Equal(HttpStatusCode.Redirect, (await client.PostFormAsync("/Profile", "/Profile", fields)).StatusCode);
 
         Assert.Equal(["Profil 6A", "Profil 9B"], (await GroupsOfAsync(userId)).Select(x => x.GroupName));
@@ -327,6 +340,6 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         await admin.LoginAsync(WebAppFactory.AdminUserName, WebAppFactory.AdminPassword);
         var html = await admin.GetHtmlAsync($"/Users/Profile/{userId}");
         Assert.DoesNotContain("<dt>Klasse</dt>", html);
-        Assert.Contains("<dt>Grupper</dt><dd>Profil udtræk</dd>", html);
+        Assert.Contains("<dt>Børn (gruppe)</dt><dd>Frederik Hansen (Profil udtræk)</dd>", html);
     }
 }

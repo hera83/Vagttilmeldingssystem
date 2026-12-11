@@ -65,18 +65,56 @@ public static class TestData
             await r.CreateAsync(new CreateGroupDto { Name = name })
             ?? (await r.GetAllAsync()).Single(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-    /// <summary>Giver brugeren en komplet profil (krav for tilmelding): alle felter og medlemskab af <see cref="TestGroupName"/>.</summary>
+    /// <summary>
+    /// Giver brugeren en komplet profil (krav for tilmelding): alle felter og medlemskab af <see cref="TestGroupName"/>.
+    /// Brugerens andre grupper bevares, og alle grupper uden barnets navn får "Test Barn" (step 27).
+    /// </summary>
     public static async Task CompleteProfileAsync(this WebAppFactory factory, Guid userId)
     {
         var groupId = await factory.TestGroupIdAsync();
-        await factory.WithServiceAsync<IGroupRepository, int>(r => r.AddMembersAsync(groupId, [userId]));
+        await factory.WithServiceAsync<IGroupRepository, int>(async r =>
+        {
+            var current = await r.GetMembershipsForUserAsync(userId);
+            var groups = current
+                .Select(x => new SetUserGroupDto { GroupId = x.GroupId, ChildName = x.ChildName == "" ? "Test Barn" : x.ChildName })
+                .ToList();
+            if (groups.All(x => x.GroupId != groupId))
+            {
+                groups.Add(new SetUserGroupDto { GroupId = groupId, ChildName = "Test Barn" });
+            }
+
+            return await r.SetUserGroupsAsync(userId, groups);
+        });
         await factory.WithServiceAsync<web.Repositories.Profiles.Interfaces.IProfileRepository, web.Repositories.Profiles.Dtos.ProfileDto>(r =>
             r.SaveAsync(userId, new web.Repositories.Profiles.Dtos.SaveProfileDto
             {
                 FullName = "Test Forælder", Address = "Skolevej 1", Phone = "12345678", ShirtSize = "M",
-                DrinkTickets = 2, TivoliSheets = 1, ChildName = "Test Barn"
+                DrinkTickets = 2, TivoliSheets = 1
             }));
     }
+
+    /// <summary>
+    /// Gør brugerne til medlemmer af gruppen med barnets navn "Test Barn" og bevarer deres andre grupper, så en komplet
+    /// profil forbliver komplet (AddMembersAsync tilføjer uden barn, step 27).
+    /// </summary>
+    public static async Task AddMembersWithChildAsync(this WebAppFactory factory, Guid groupId, params Guid[] userIds)
+    {
+        foreach (var userId in userIds)
+        {
+            await factory.WithServiceAsync<IGroupRepository, int>(async r =>
+            {
+                var groups = (await r.GetMembershipsForUserAsync(userId))
+                    .Select(x => new SetUserGroupDto { GroupId = x.GroupId, ChildName = x.ChildName })
+                    .Where(x => x.GroupId != groupId)
+                    .Append(new SetUserGroupDto { GroupId = groupId, ChildName = "Test Barn" });
+                return await r.SetUserGroupsAsync(userId, groups);
+            });
+        }
+    }
+
+    /// <summary>Medlemskaber med barnets navn ved hver gruppe (til SetUserGroupsAsync og SetGroupsAsync i testene).</summary>
+    public static List<SetUserGroupDto> Groups(params (Guid GroupId, string ChildName)[] groups) =>
+        groups.Select(x => new SetUserGroupDto { GroupId = x.GroupId, ChildName = x.ChildName }).ToList();
 
     /// <summary>Opretter mange brugere hurtigt (uden at hashe en rigtig adgangskode). De kan ikke logge ind.</summary>
     public static async Task<List<Guid>> CreateBulkUsersAsync(this WebAppFactory factory, int count)

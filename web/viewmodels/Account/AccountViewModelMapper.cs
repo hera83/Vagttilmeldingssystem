@@ -1,5 +1,6 @@
 using web.Managers.AccountRecovery.Dtos;
 using web.Managers.Registration.Dtos;
+using web.ViewModels.Groups;
 using web.ViewModels.Profile;
 
 namespace web.ViewModels.Account;
@@ -20,6 +21,6 @@ public static class AccountViewModelMapper
         UserName = model.Email.Trim(),
         Password = model.Password,
         Profile = model.ToSaveProfileDto(),
-        GroupIds = model.GroupIds
+        Groups = model.ToSetUserGroupDtos()
     };
 }

@@ -3,6 +3,7 @@ using web.Infrastructure.Authentication;
 using web.Managers.Members.Dtos;
 using web.Managers.Members.Interfaces;
 using web.Repositories.Profiles.Interfaces;
+using web.ViewModels.Groups;
 using web.ViewModels.Profile;
 
 namespace web.Controllers;
@@ -20,7 +21,7 @@ public class ProfileController(IProfileRepository profileRepository, IMemberMana
 
         var profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken);
         return View(profile.ToIndexProfileViewModel(User.Identity?.Name ?? string.Empty, User.FindFirst(UserClaimTypes.DisplayName)?.Value,
-            await memberManager.GetGroupIdsAsync(userId, cancellationToken),
+            await memberManager.GetUserGroupsAsync(userId, cancellationToken),
             await memberManager.GetGroupOptionsAsync(cancellationToken)));
     }
 
@@ -34,8 +35,8 @@ public class ProfileController(IProfileRepository profileRepository, IMemberMana
 
         if (ModelState.IsValid)
         {
-            // Grupperne og brugerens navn følger med, så forsiden og menuen viser samme navn som profilen.
-            var result = await memberManager.SaveProfileAsync(userId, model.ToSaveProfileDto(), model.GroupIds, cancellationToken);
+            // Grupperne (med børnene) og brugerens navn følger med, så forsiden og menuen viser samme navn som profilen.
+            var result = await memberManager.SaveProfileAsync(userId, model.ToSaveProfileDto(), model.ToSetUserGroupDtos(), cancellationToken);
             if (result.Status == SaveMemberProfileStatus.Saved)
             {
                 TempData["Success"] = "Din profil er gemt.";

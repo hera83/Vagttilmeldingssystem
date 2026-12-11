@@ -14,10 +14,10 @@ public static class ProfileViewModelMapper
 {
     /// <param name="email">Brugerens e-mail (brugernavnet), kun til visning.</param>
     /// <param name="accountName">Brugerens navn (fx fra invitationen). Står i Fulde navn, indtil profilen har et navn.</param>
-    /// <param name="groupIds">De grupper, brugeren er medlem af.</param>
+    /// <param name="memberships">De grupper, brugeren er medlem af, med barnets navn ved hver.</param>
     /// <param name="groupOptions">Alle grupper (til afkrydsningen).</param>
     public static IndexProfileViewModel ToIndexProfileViewModel(this ProfileDto? profile, string email, string? accountName,
-        List<Guid> groupIds, List<GroupDto> groupOptions)
+        List<UserGroupDto> memberships, List<GroupDto> groupOptions)
     {
         var model = profile is null
             ? new IndexProfileViewModel()
@@ -29,7 +29,6 @@ public static class ProfileViewModelMapper
                 ShirtSize = profile.ShirtSize,
                 DrinkTickets = profile.DrinkTickets,
                 TivoliSheets = profile.TivoliSheets,
-                ChildName = profile.ChildName,
                 EmailNotifications = profile.EmailNotifications
             };
 
@@ -41,7 +40,8 @@ public static class ProfileViewModelMapper
             model.FullName = accountName.Trim();
         }
 
-        model.GroupIds = groupIds;
+        model.SetGroups(memberships);
+        model.GroupsMissingChild = memberships.Where(x => string.IsNullOrWhiteSpace(x.ChildName)).Select(x => x.GroupName).ToList();
         model.FillDisplayFields(email, profile?.IsComplete == true, groupOptions);
         return model;
     }
@@ -67,8 +67,7 @@ public static class ProfileViewModelMapper
         Phone = model.Phone,
         ShirtSize = model.ShirtSize,
         DrinkTickets = model.DrinkTickets ?? 0,
-        TivoliSheets = model.TivoliSheets ?? 0,
-        ChildName = model.ChildName
+        TivoliSheets = model.TivoliSheets ?? 0
     };
 
     private static readonly JsonSerializerOptions ExportJson = new()
@@ -97,11 +96,10 @@ public static class ProfileViewModelMapper
             Telefon = dto.Profile.Phone,
             Troejestoerrelse = dto.Profile.ShirtSize,
             Vaeskebilletter = dto.Profile.DrinkTickets,
-            Tivoliark = dto.Profile.TivoliSheets,
-            BarnetsNavn = dto.Profile.ChildName
+            Tivoliark = dto.Profile.TivoliSheets
         },
         EmailBeskeder = dto.EmailNotifications,
-        Grupper = dto.Groups.Select(x => x.GroupName).ToList(),
+        Grupper = dto.Groups.Select(x => new ExportGroupViewModel { Gruppe = x.GroupName, BarnetsNavn = x.ChildName }).ToList(),
         UdvalgteBegivenheder = dto.SelectedEvents,
         Vagter = dto.Assignments.Select(x => new ExportShiftViewModel
         {

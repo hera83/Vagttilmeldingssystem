@@ -17,8 +17,6 @@ public class Profile : EntityBase
     /// <summary>Antal ark tivolibilletter, 0–2.</summary>
     public int TivoliSheets { get; set; }
 
-    public string ChildName { get; set; } = string.Empty;
-
     /// <summary>E-mails om frigivelser, bekræftelser og påmindelser. Invitation og nulstilling sendes altid.</summary>
     public bool EmailNotifications { get; set; } = true;
 }

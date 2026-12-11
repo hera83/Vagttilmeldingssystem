@@ -330,20 +330,29 @@ public class GroupsTests : IClassFixture<WebAppFactory>
         var remove = await CreateGroupAsync();
         var add = await CreateGroupAsync();
         var user = await CreateUserAsync();
-        await _factory.WithServiceAsync<IGroupRepository, int>(r => r.SetUserGroupsAsync(user.Id, [keep.Id, remove.Id]));
+        await _factory.WithServiceAsync<IGroupRepository, int>(r => r.SetUserGroupsAsync(user.Id, TestData.Groups((keep.Id, "Anna"), (remove.Id, "Bo"))));
         using var admin = await AdminAsync();
 
+        // Grupperne er afkrydset, og børnenes navne står i felterne (step 27).
         var form = await admin.GetHtmlAsync($"/Users/Edit/{user.Id}");
         Assert.Contains($"value=\"{keep.Id}\" checked", form);
         Assert.Contains($"value=\"{remove.Id}\" checked", form);
         Assert.DoesNotContain($"value=\"{add.Id}\" checked", form);
+        Assert.Contains($"name=\"ChildNames[{keep.Id}]\" value=\"Anna\"", form);
+        Assert.Contains($"name=\"ChildNames[{remove.Id}]\" value=\"Bo\"", form);
 
+        // Barnet er valgfrit for administratoren: den nye gruppe får intet barn, og et navn ved en gruppe uden kryds ignoreres.
         var response = await admin.PostFormAsync($"/Users/Edit/{user.Id}", $"/Users/Edit/{user.Id}",
             ("UserName", user.UserName), ("DisplayName", "Ret Grupper"), ("IsActive", "true"),
-            ("GroupIds", keep.Id.ToString()), ("GroupIds", add.Id.ToString()));
+            ("GroupIds", keep.Id.ToString()), ($"ChildNames[{keep.Id}]", "Anna Hansen"),
+            ("GroupIds", add.Id.ToString()), ($"ChildNames[{add.Id}]", ""),
+            ($"ChildNames[{remove.Id}]", "Bo"));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
-        Assert.Equal(new[] { keep.Id, add.Id }.Order(), (await MembershipsAsync(user.Id)).Select(x => x.GroupId).Order());
+        var memberships = await MembershipsAsync(user.Id);
+        Assert.Equal(new[] { keep.Id, add.Id }.Order(), memberships.Select(x => x.GroupId).Order());
+        Assert.Equal("Anna Hansen", memberships.Single(x => x.GroupId == keep.Id).ChildName);
+        Assert.Equal("", memberships.Single(x => x.GroupId == add.Id).ChildName);
     }
 
     [Fact]
@@ -369,11 +378,13 @@ public class GroupsTests : IClassFixture<WebAppFactory>
 
         await _factory.WithServiceAsync<IMemberManager, bool>(async m =>
         {
-            await m.SetGroupsAsync(user.Id, [group.Id, Guid.NewGuid(), group.Id]);
+            await m.SetGroupsAsync(user.Id, TestData.Groups((group.Id, "Barn"), (Guid.NewGuid(), "Ukendt"), (group.Id, "Andet barn")));
             return true;
         });
 
-        Assert.Equal(group.Id, (await MembershipsAsync(user.Id)).Single().GroupId);
+        var membership = (await MembershipsAsync(user.Id)).Single();
+        Assert.Equal(group.Id, membership.GroupId);
+        Assert.Equal("Barn", membership.ChildName);
     }
 
     [Fact]
@@ -412,7 +423,7 @@ public class GroupsTests : IClassFixture<WebAppFactory>
         var first = await CreateGroupAsync("A-" + Guid.NewGuid().ToString("N")[..6]);
         var second = await CreateGroupAsync("B-" + Guid.NewGuid().ToString("N")[..6]);
         var user = await CreateUserAsync();
-        await _factory.WithServiceAsync<IGroupRepository, int>(r => r.SetUserGroupsAsync(user.Id, [first.Id, second.Id]));
+        await _factory.WithServiceAsync<IGroupRepository, int>(r => r.SetUserGroupsAsync(user.Id, TestData.Groups((first.Id, "Anna"), (second.Id, ""))));
 
         // Administratoren henter udtrækket for brugeren, og brugeren henter sit eget: samme fil.
         using var admin = await AdminAsync();
@@ -424,8 +435,10 @@ public class GroupsTests : IClassFixture<WebAppFactory>
         foreach (var json in new[] { adminJson, ownJson })
         {
             using var doc = JsonDocument.Parse(json);
-            var groups = doc.RootElement.GetProperty("Grupper").EnumerateArray().Select(x => x.GetString()).ToList();
-            Assert.Equal(new[] { first.Name, second.Name }, groups);
+            // Grupperne med barnets navn (step 27); profilen har ikke længere BarnetsNavn.
+            var groups = doc.RootElement.GetProperty("Grupper").EnumerateArray()
+                .Select(x => $"{x.GetProperty("Gruppe").GetString()}|{x.GetProperty("BarnetsNavn").GetString()}").ToList();
+            Assert.Equal(new[] { $"{first.Name}|Anna", $"{second.Name}|" }, groups);
         }
     }
 
@@ -441,6 +454,6 @@ public class GroupsTests : IClassFixture<WebAppFactory>
     public async Task OmDineData_NaevnerGrupper()
     {
         using var anonymous = _factory.CreateBrowser();
-        Assert.Contains("Grupper:", await anonymous.GetHtmlAsync("/Home/Privacy"));
+        Assert.Contains("Grupper og børn:", await anonymous.GetHtmlAsync("/Home/Privacy"));
     }
 }

@@ -440,6 +440,9 @@ progress.progress.is-full::-moz-progress-bar { background: var(--primary); }
 .person-main { display: flex; flex-direction: column; min-width: 0; }
 .person-main .small { overflow-wrap: anywhere; }
 .person-list form { margin: 0; flex: none; }
+/* Mangler noget (fx barnets navn, step 27): tekst og ikon, ikke kun farve. */
+.missing-note { color: var(--warning); font-weight: 600; display: inline-flex; align-items: center; gap: .3rem; }
+.missing-note .icon { width: 1em; height: 1em; }
 .mb-1 { margin-bottom: 1rem; }
 .taken { display: flex; flex-direction: column; gap: .25rem; min-width: 6rem; }
 
@@ -495,6 +498,13 @@ table.calendar { width: 100%; border-collapse: collapse; table-layout: fixed; te
 .field .choice { display: flex; font-weight: 400; margin-bottom: 0; }
 .field .choice strong { font-weight: 700; }
 .choice-list-scroll { max-height: 26rem; overflow-y: auto; padding: .15rem; }
+/* Grupper og børn (step 27): hver gruppe er et kort med afkrydsning og feltet Barnets navn under. */
+.group-children { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); align-items: start; }
+.group-child { border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; }
+.group-child:has(input[type="checkbox"]:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.field .group-child .choice, .group-child .choice { border: none; background: transparent; }
+.group-child-name { padding: 0 .9rem .85rem 3.15rem; }
+.field .group-child-name label { font-weight: 600; font-size: .92rem; margin-bottom: .25rem; }
 .group-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
 .group-tags a { text-decoration: none; }
 .group-tags a:hover .badge { background: var(--primary-soft); color: var(--primary-hover); }

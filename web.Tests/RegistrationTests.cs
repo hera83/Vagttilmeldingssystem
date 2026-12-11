@@ -42,7 +42,13 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
 
     private static string NewEmail() => $"reg-{Guid.NewGuid():N}@test.local";
 
-    /// <summary>En udfyldt Opret bruger-formular: e-mail, adgangskode og profilen fra ProfileTests med de angivne grupper.</summary>
+    /// <summary>Børnenes navne i Form: det første barn ved den første gruppe osv.</summary>
+    private static readonly string[] Children = ["Frederik Hansen", "Ida Hansen", "Karl Hansen"];
+
+    /// <summary>
+    /// En udfyldt Opret bruger-formular: e-mail, adgangskode og profilen fra ProfileTests med de angivne grupper og et barn
+    /// ved hver (<see cref="Children"/> i samme rækkefølge).
+    /// </summary>
     private static List<KeyValuePair<string, string>> Form(string email, IEnumerable<Guid> groupIds, string password = Password, string? confirm = null)
     {
         List<KeyValuePair<string, string>> fields =
@@ -51,8 +57,8 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
             new("Password", password),
             new("ConfirmPassword", confirm ?? password)
         ];
-        fields.AddRange(ProfileTests.ValidProfile(Guid.Empty).Where(x => x.Key != "GroupIds"));
-        fields.AddRange(groupIds.Select(id => new KeyValuePair<string, string>("GroupIds", id.ToString())));
+        fields.AddRange(ProfileTests.ProfileFieldsOnly());
+        fields.AddRange(groupIds.SelectMany((id, i) => ProfileTests.Group(id, Children[i])));
         return fields;
     }
 
@@ -181,10 +187,10 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         var profile = await _factory.WithServiceAsync<IProfileRepository, ProfileDto?>(r => r.GetByUserIdAsync(user.Id));
         Assert.NotNull(profile);
         Assert.True(profile.IsComplete);
-        Assert.Equal("Frederik Hansen", profile.ChildName);
 
+        // Barnets navn står ved hver gruppe (step 27).
         var groups = await _factory.WithServiceAsync<IGroupRepository, List<UserGroupDto>>(r => r.GetMembershipsForUserAsync(user.Id));
-        Assert.Equal(["Reg 6A", "Reg 9B"], groups.Select(x => x.GroupName).Order().ToList());
+        Assert.Equal(["Frederik Hansen (Reg 6A)", "Ida Hansen (Reg 9B)"], groups.Select(x => $"{x.ChildName} ({x.GroupName})").Order().ToList());
 
         // Log ind med det samme: forsiden beder ikke om at udfylde profilen.
         var loggedIn = await browser.PostFormAsync("/Account/Login", "/Account/Login", ("UserName", email), ("Password", Password));
@@ -193,7 +199,7 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
     }
 
     [Fact]
-    public async Task Oprettelse_SenderVelkomstmail_MedEmailGrupperOgLinks_UdenAdgangskode()
+    public async Task Oprettelse_SenderVelkomstmail_MedEmailBoernOgLinks_UdenAdgangskode()
     {
         await SetOpenAsync(true);
         var groupB = await _factory.GetOrCreateGroupAsync("Velkomst 9B");
@@ -215,7 +221,7 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         Assert.Equal("Velkommen til Vagttilmelding", mail.Subject);
         Assert.StartsWith("Hej Mette Hansen", mail.TextBody);
         Assert.Contains($"Du logger ind med din e-mail: {email}", mail.TextBody);
-        Assert.Contains("Dine grupper: Velkomst 6A, Velkomst 9B", mail.TextBody);
+        Assert.Contains("Dine børn: Ida Hansen (Velkomst 6A), Frederik Hansen (Velkomst 9B)", mail.TextBody);
         Assert.Contains($"Log ind her:\n{WebAppFactory.BaseUrl}/Account/Login", mail.TextBody);
         Assert.Contains($"{WebAppFactory.BaseUrl}/Home/Install", mail.TextBody);
         Assert.Contains("Har du ikke selv oprettet brugeren, så svar på denne mail", mail.TextBody);
@@ -231,7 +237,7 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
     }
 
     [Fact]
-    public async Task VelkomstmailMedEnGruppe_BrugerEntal()
+    public async Task VelkomstmailMedEtBarn_BrugerEntal()
     {
         await SetOpenAsync(true);
         var email = NewEmail();
@@ -241,8 +247,8 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         await SendDueAsync();
 
         var mail = Assert.Single(_factory.Mail.SentTo(email));
-        Assert.Contains($"Din gruppe: {TestData.TestGroupName}", mail.TextBody);
-        Assert.DoesNotContain("Dine grupper", mail.TextBody);
+        Assert.Contains($"Dit barn: Frederik Hansen ({TestData.TestGroupName})", mail.TextBody);
+        Assert.DoesNotContain("Dine børn", mail.TextBody);
     }
 
     [Fact]
@@ -367,8 +373,8 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         {
             UserName = email,
             Password = Password,
-            Profile = new SaveProfileDto { FullName = "Lukket Forælder", Address = "Vej 1", Phone = "12345678", ShirtSize = "M", ChildName = "Barn" },
-            GroupIds = [groupId]
+            Profile = new SaveProfileDto { FullName = "Lukket Forælder", Address = "Vej 1", Phone = "12345678", ShirtSize = "M" },
+            Groups = [new SetUserGroupDto { GroupId = groupId, ChildName = "Barn" }]
         }));
         Assert.Equal(RegisterStatus.Closed, result.Status);
         Assert.Null(await FindUserAsync(email));
