@@ -12,10 +12,11 @@ public interface IMemberManager
     Task<MemberDetailsDto?> GetMemberAsync(Guid userId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gemmer brugerens egen profil og giver brugeren samme navn som profilens fulde navn,
-    /// så forsiden, menuen, administratorens lister og mails viser det.
+    /// Gemmer brugerens egen profil og grupper (præcis de valgte; mindst én skal findes) og giver brugeren samme navn som
+    /// profilens fulde navn, så forsiden, menuen, administratorens lister og mails viser det. NoValidGroups, hvis ingen af
+    /// grupperne findes; så gemmes intet.
     /// </summary>
-    Task<ProfileDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, CancellationToken cancellationToken = default);
+    Task<SaveMemberProfileResultDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Administratoren retter en bruger: e-mail (brugernavn), navn, administrator og aktiv. Har brugeren en profil,
@@ -35,7 +36,7 @@ public interface IMemberManager
     /// <summary>Alt om brugeren til dataudtræk (GDPR art. 15), eller null.</summary>
     Task<MemberDataExportDto?> ExportMemberAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Alle grupper (til afkrydsning, når en bruger oprettes eller rettes).</summary>
+    /// <summary>Alle grupper (til afkrydsning, når en bruger oprettes eller rettes, og på Min profil).</summary>
     Task<List<GroupDto>> GetGroupOptionsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Id'erne på de grupper, brugeren er medlem af.</summary>

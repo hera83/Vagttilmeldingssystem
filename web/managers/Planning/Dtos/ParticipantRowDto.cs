@@ -18,6 +18,7 @@ public class ParticipantRowDto
     public int? DrinkTickets { get; set; }
     public int? TivoliSheets { get; set; }
     public string ChildName { get; set; } = string.Empty;
-    public string ChildClass { get; set; } = string.Empty;
+    /// <summary>Navnene på brugerens grupper, sorteret efter navn (erstatter klassen, step 24).</summary>
+    public List<string> Groups { get; set; } = [];
     public AssignmentSource Source { get; set; }
 }

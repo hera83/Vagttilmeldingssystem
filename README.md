@@ -3,7 +3,7 @@
 Et webbaseret system til at fordele praktiske vagter blandt forældre i en skoleklasse eller institution, fx til en skolefest eller en arbejdslørdag. Det erstatter tråde på Aula, opslagstavler og regneark.
 
 - **Administratorer** opretter brugere (som kan samles i grupper, fx klasserne 6A og 9B), begivenheder og vagter, vælger om en begivenhed er til alle eller kun til udvalgte grupper og brugere, kan sætte forældre på vagter i det skjulte og åbner for tilmelding, når planen er klar. Dashboardet viser pladser, aktivitet og påmindelser, og deltagerlisten kan hentes til Excel.
-- **Forældre** logger ind, udfylder deres profil, vælger ledige vagter (flere ad gangen) og ser deres egne vagter under **Mine vagter**. Pladserne fordeles efter først-til-mølle, og en vagt kan aldrig blive overbooket.
+- **Forældre** logger ind, udfylder deres profil og vælger, hvilke grupper de hører til (mindst én), vælger ledige vagter (flere ad gangen) og ser deres egne vagter under **Mine vagter**. Pladserne fordeles efter først-til-mølle, og en vagt kan aldrig blive overbooket.
 - **Beskeder:** invitation og glemt adgangskode på e-mail, bekræftelse ved tilmelding, push-besked ved åbning for tilmelding og påmindelser 48 og 24 timer før vagten.
 - **Indbakke:** administratorer læser og besvarer forældrenes svar i systemets postkasse direkte i systemet.
 - Virker i browseren på computer og mobil, kan installeres som app (PWA) uden App Store og Google Play, og er bygget efter WCAG 2.2 AA.

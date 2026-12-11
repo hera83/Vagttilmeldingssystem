@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using web.Infrastructure.Authentication;
+using web.Managers.Members.Dtos;
 using web.Managers.Members.Interfaces;
 using web.Repositories.Profiles.Interfaces;
 using web.ViewModels.Profile;
@@ -18,7 +19,9 @@ public class ProfileController(IProfileRepository profileRepository, IMemberMana
         }
 
         var profile = await profileRepository.GetByUserIdAsync(userId, cancellationToken);
-        return View(profile.ToIndexProfileViewModel(User.Identity?.Name ?? string.Empty, User.FindFirst(UserClaimTypes.DisplayName)?.Value));
+        return View(profile.ToIndexProfileViewModel(User.Identity?.Name ?? string.Empty, User.FindFirst(UserClaimTypes.DisplayName)?.Value,
+            await memberManager.GetGroupIdsAsync(userId, cancellationToken),
+            await memberManager.GetGroupOptionsAsync(cancellationToken)));
     }
 
     [HttpPost]
@@ -29,17 +32,23 @@ public class ProfileController(IProfileRepository profileRepository, IMemberMana
             return Challenge();
         }
 
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            model.FillDisplayFields(User.Identity?.Name ?? string.Empty, isComplete: false);
-            model.EmailNotifications = await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken);
-            return View(model);
+            // Grupperne og brugerens navn følger med, så forsiden og menuen viser samme navn som profilen.
+            var result = await memberManager.SaveProfileAsync(userId, model.ToSaveProfileDto(), model.GroupIds, cancellationToken);
+            if (result.Status == SaveMemberProfileStatus.Saved)
+            {
+                TempData["Success"] = "Din profil er gemt.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Grupperne er slettet imens (eller id'erne var forkerte): vælg igen blandt de nuværende.
+            ModelState.AddModelError(nameof(model.GroupIds), "De valgte grupper findes ikke længere. Vælg mindst én gruppe.");
         }
 
-        // Brugerens navn følger med, så forsiden og menuen viser samme navn som profilen.
-        await memberManager.SaveProfileAsync(userId, model.ToSaveProfileDto(), cancellationToken);
-        TempData["Success"] = "Din profil er gemt.";
-        return RedirectToAction(nameof(Index));
+        model.FillDisplayFields(User.Identity?.Name ?? string.Empty, isComplete: false, await memberManager.GetGroupOptionsAsync(cancellationToken));
+        model.EmailNotifications = await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken);
+        return View(model);
     }
 
     [HttpPost]

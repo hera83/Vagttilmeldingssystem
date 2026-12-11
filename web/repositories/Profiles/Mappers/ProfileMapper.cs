@@ -6,11 +6,16 @@ namespace web.Repositories.Profiles.Mappers;
 
 public static class ProfileMapper
 {
-    /// <summary>Det ene sted, der afgør, om en profil er komplet. Kan oversættes til SQL.</summary>
-    public static readonly Expression<Func<Profile, bool>> IsCompleteExpression = x =>
-        x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" && x.ChildName != "" && x.ChildClass != "";
+    /// <summary>
+    /// Det ene sted, der afgør, om en profil er komplet: alle felter er udfyldt, og brugeren er medlem af mindst én gruppe
+    /// (step 24). Medlemskabet slås op i samme forespørgsel. Kan oversættes til SQL.
+    /// </summary>
+    public static Expression<Func<Profile, bool>> IsCompleteExpression(IQueryable<GroupMember> groupMembers) => x =>
+        x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" && x.ChildName != "" &&
+        groupMembers.Any(m => m.UserId == x.UserId);
 
-    public static readonly Expression<Func<Profile, ProfileDto>> ToDtoExpression = x => new ProfileDto
+    /// <summary>Projektion til <see cref="ProfileDto"/>. <c>IsComplete</c> bruger samme betingelse som <see cref="IsCompleteExpression"/>.</summary>
+    public static Expression<Func<Profile, ProfileDto>> ToDtoExpression(IQueryable<GroupMember> groupMembers) => x => new ProfileDto
     {
         UserId = x.UserId,
         FullName = x.FullName,
@@ -20,15 +25,11 @@ public static class ProfileMapper
         DrinkTickets = x.DrinkTickets,
         TivoliSheets = x.TivoliSheets,
         ChildName = x.ChildName,
-        ChildClass = x.ChildClass,
-        IsComplete = x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" && x.ChildName != "" && x.ChildClass != "",
+        IsComplete = x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" && x.ChildName != "" &&
+            groupMembers.Any(m => m.UserId == x.UserId),
         EmailNotifications = x.EmailNotifications,
         UpdatedAt = x.UpdatedAt
     };
-
-    private static readonly Func<Profile, ProfileDto> CompiledToDto = ToDtoExpression.Compile();
-
-    public static ProfileDto ToDto(this Profile entity) => CompiledToDto(entity);
 
     public static Profile ToEntity(this SaveProfileDto dto, Guid userId)
     {
@@ -46,6 +47,5 @@ public static class ProfileMapper
         entity.DrinkTickets = dto.DrinkTickets;
         entity.TivoliSheets = dto.TivoliSheets;
         entity.ChildName = dto.ChildName.Trim();
-        entity.ChildClass = dto.ChildClass.Trim();
     }
 }

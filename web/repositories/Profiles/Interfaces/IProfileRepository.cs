@@ -6,6 +6,7 @@ public interface IProfileRepository
 {
     Task<ProfileDto?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Alle felter er udfyldt, og brugeren er medlem af mindst én gruppe (krav for tilmelding).</summary>
     Task<bool> IsCompleteAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<HashSet<Guid>> GetCompleteUserIdsAsync(CancellationToken cancellationToken = default);

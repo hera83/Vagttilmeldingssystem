@@ -253,6 +253,8 @@ public class PlanningManager(
 
         var participants = await assignmentRepository.GetActiveForEventAsync(eventId, cancellationToken);
         var profiles = await profileRepository.GetByUserIdsAsync(participants.Select(x => x.UserId), cancellationToken);
+        var groups = (await groupRepository.GetMembershipsForUsersAsync(participants.Select(x => x.UserId), cancellationToken))
+            .ToLookup(x => x.UserId, x => x.GroupName);
         return new ParticipantListDto
         {
             Event = item,
@@ -271,7 +273,7 @@ public class PlanningManager(
                     DrinkTickets = profile?.DrinkTickets,
                     TivoliSheets = profile?.TivoliSheets,
                     ChildName = profile?.ChildName ?? string.Empty,
-                    ChildClass = profile?.ChildClass ?? string.Empty,
+                    Groups = groups[x.UserId].ToList(),
                     Source = x.Source
                 };
             }).ToList()

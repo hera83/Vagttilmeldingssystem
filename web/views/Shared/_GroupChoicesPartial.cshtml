@@ -1,14 +1,21 @@
 @model web.ViewModels.Groups.GroupChoicesViewModel
-@* Afkrydsningsliste over grupper. Felterne hedder GroupIds, så de bindes til ViewModel'ens GroupIds. *@
+@* Afkrydsningsliste over grupper. Felterne hedder GroupIds, så de bindes til ViewModel'ens GroupIds.
+   Har GroupIds en fejl i ModelState, får felterne input-validation-error, så site.js markerer dem for skærmlæsere. *@
+@{
+    var invalid = ViewData.ModelState.TryGetValue("GroupIds", out var groupState) && groupState.Errors.Count > 0;
+}
 <fieldset class="choice-list choice-list-compact">
-    <legend>Grupper</legend>
+    <legend class="@(Model.Required ? "required" : null)">Grupper</legend>
     @foreach (var group in Model.Options)
     {
         <label class="choice">
-            <input type="checkbox" name="GroupIds" value="@group.Id" checked="@Model.SelectedIds.Contains(group.Id)" />
+            <input type="checkbox" name="GroupIds" value="@group.Id" checked="@Model.SelectedIds.Contains(group.Id)" class="@(invalid ? "input-validation-error" : null)" />
             <span class="choice-main">
                 <strong>@group.Name</strong>
-                <span class="muted small">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</span>
+                @if (Model.ShowMemberCount)
+                {
+                    <span class="muted small">@(group.MemberCount == 1 ? "1 medlem" : $"{group.MemberCount} medlemmer")</span>
+                }
             </span>
         </label>
     }

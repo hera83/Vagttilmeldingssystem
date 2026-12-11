@@ -171,7 +171,7 @@ public class SecurityTests : IClassFixture<WebAppFactory>
         var other = await _factory.CreateUserAsync($"offer-{Guid.NewGuid():N}@test.local");
         await parent.PostFormAsync("/Profile", "/Profile",
             ("FullName", "Ny Navn"), ("Address", "Vej 1"), ("Phone", "12345678"), ("ShirtSize", "M"), ("DrinkTickets", "1"), ("TivoliSheets", "1"),
-            ("ChildName", "Barn"), ("ChildClass", "1.A"), ("IsAdmin", "true"), ("UserId", other.Id.ToString()), ("Email", "hacker@example.com"));
+            ("ChildName", "Barn"), ("GroupIds", (await _factory.TestGroupIdAsync()).ToString()), ("IsAdmin", "true"), ("UserId", other.Id.ToString()), ("Email", "hacker@example.com"));
         var me = await With(sp => sp.GetRequiredService<IUserRepository>().GetByIdAsync(userId));
         Assert.False(me!.IsAdmin);
         Assert.Null(await With(sp => sp.GetRequiredService<IProfileRepository>().GetByUserIdAsync(other.Id)));

@@ -32,6 +32,9 @@ public interface IGroupRepository
     /// <summary>Én brugers medlemskaber sorteret efter gruppenavn.</summary>
     Task<List<UserGroupDto>> GetMembershipsForUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Medlemskaberne for flere brugere sorteret efter gruppenavn (deltagerlisten). Kun til admin.</summary>
+    Task<List<UserGroupDto>> GetMembershipsForUsersAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default);
+
     /// <summary>Gør brugeren til medlem af præcis disse grupper (ukendte grupper ignoreres). Returnerer antal grupper efter ændringen.</summary>
     Task<int> SetUserGroupsAsync(Guid userId, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default);
 

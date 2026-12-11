@@ -176,7 +176,7 @@ public static class EventsViewModelMapper
 
     /// <summary>Kolonnerne i deltagerlisten (CSV).</summary>
     public static readonly string[] ParticipantColumns =
-        ["Vagt", "Dato", "Tid", "Navn", "Telefon", "E-mail", "Trøjestørrelse", "Væskebilletter", "Tivoliark", "Barnets navn", "Klasse", "Tilmeldt"];
+        ["Vagt", "Dato", "Tid", "Navn", "Telefon", "E-mail", "Trøjestørrelse", "Væskebilletter", "Tivoliark", "Barnets navn", "Grupper", "Tilmeldt"];
 
     /// <summary>Deltagerlisten som CSV til dansk Excel (semikolon, CRLF). Kun admin.</summary>
     public static string ToParticipantsCsv(this ParticipantListDto list)
@@ -197,7 +197,7 @@ public static class EventsViewModelMapper
                 row.DrinkTickets?.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 row.TivoliSheets?.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 row.ChildName,
-                row.ChildClass,
+                string.Join(", ", row.Groups),
                 row.Source == AssignmentSource.Self ? "Selv" : "Af administrator"
             ])).Append(CsvHelper.NewLine);
         }

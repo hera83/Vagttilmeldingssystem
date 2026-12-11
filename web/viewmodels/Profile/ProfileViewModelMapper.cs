@@ -4,7 +4,9 @@ using System.Text.Unicode;
 using web.Data.Models;
 using web.Extensions;
 using web.Managers.Members.Dtos;
+using web.Repositories.Groups.Dtos;
 using web.Repositories.Profiles.Dtos;
+using web.ViewModels.Groups;
 
 namespace web.ViewModels.Profile;
 
@@ -12,7 +14,10 @@ public static class ProfileViewModelMapper
 {
     /// <param name="email">Brugerens e-mail (brugernavnet), kun til visning.</param>
     /// <param name="accountName">Brugerens navn (fx fra invitationen). Står i Fulde navn, indtil profilen har et navn.</param>
-    public static IndexProfileViewModel ToIndexProfileViewModel(this ProfileDto? profile, string email, string? accountName = null)
+    /// <param name="groupIds">De grupper, brugeren er medlem af.</param>
+    /// <param name="groupOptions">Alle grupper (til afkrydsningen).</param>
+    public static IndexProfileViewModel ToIndexProfileViewModel(this ProfileDto? profile, string email, string? accountName,
+        List<Guid> groupIds, List<GroupDto> groupOptions)
     {
         var model = profile is null
             ? new IndexProfileViewModel()
@@ -25,7 +30,6 @@ public static class ProfileViewModelMapper
                 DrinkTickets = profile.DrinkTickets,
                 TivoliSheets = profile.TivoliSheets,
                 ChildName = profile.ChildName,
-                ChildClass = profile.ChildClass,
                 EmailNotifications = profile.EmailNotifications
             };
 
@@ -37,18 +41,26 @@ public static class ProfileViewModelMapper
             model.FullName = accountName.Trim();
         }
 
-        model.FillDisplayFields(email, profile?.IsComplete == true);
+        model.GroupIds = groupIds;
+        model.FillDisplayFields(email, profile?.IsComplete == true, groupOptions);
         return model;
     }
 
-    public static void FillDisplayFields(this IndexProfileViewModel model, string email, bool isComplete)
+    public static void FillDisplayFields(this IndexProfileViewModel model, string email, bool isComplete, List<GroupDto> groupOptions)
     {
         model.Email = email;
         model.IsComplete = isComplete;
+        model.FillOptions(groupOptions);
+    }
+
+    /// <summary>Valgmulighederne (grupper og trøjestørrelser) til de fælles profilfelter. Også når en POST fejler.</summary>
+    public static void FillOptions(this ProfileFormViewModel model, List<GroupDto> groupOptions)
+    {
+        model.GroupOptions = groupOptions.ToGroupOptionViewModels();
         model.ShirtSizeOptions = ShirtSizes.All;
     }
 
-    public static SaveProfileDto ToSaveProfileDto(this IndexProfileViewModel model) => new()
+    public static SaveProfileDto ToSaveProfileDto(this ProfileFormViewModel model) => new()
     {
         FullName = model.FullName,
         Address = model.Address,
@@ -56,8 +68,7 @@ public static class ProfileViewModelMapper
         ShirtSize = model.ShirtSize,
         DrinkTickets = model.DrinkTickets ?? 0,
         TivoliSheets = model.TivoliSheets ?? 0,
-        ChildName = model.ChildName,
-        ChildClass = model.ChildClass
+        ChildName = model.ChildName
     };
 
     private static readonly JsonSerializerOptions ExportJson = new()
@@ -87,8 +98,7 @@ public static class ProfileViewModelMapper
             Troejestoerrelse = dto.Profile.ShirtSize,
             Vaeskebilletter = dto.Profile.DrinkTickets,
             Tivoliark = dto.Profile.TivoliSheets,
-            BarnetsNavn = dto.Profile.ChildName,
-            Klasse = dto.Profile.ChildClass
+            BarnetsNavn = dto.Profile.ChildName
         },
         EmailBeskeder = dto.EmailNotifications,
         Grupper = dto.Groups.Select(x => x.GroupName).ToList(),

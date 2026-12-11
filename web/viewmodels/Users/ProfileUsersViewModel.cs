@@ -18,7 +18,6 @@ public class ProfileUsersViewModel
     public int DrinkTickets { get; set; }
     public int TivoliSheets { get; set; }
     public string ChildName { get; set; } = string.Empty;
-    public string ChildClass { get; set; } = string.Empty;
     public string UpdatedText { get; set; } = string.Empty;
 
     /// <summary>Grupperne, brugeren er medlem af (sorteret efter navn).</summary>

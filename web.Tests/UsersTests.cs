@@ -152,7 +152,7 @@ public class UsersTests : IClassFixture<WebAppFactory>
         var user = await _factory.CreateUserAsync($"navn-{Guid.NewGuid():N}@test.local", displayName: "Mette Hansen");
         using var browser = _factory.CreateBrowser();
         await browser.LoginAsync(user.UserName, WebAppFactory.UserPassword);
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.PostFormAsync("/Profile", "/Profile", ProfileTests.ValidProfile())).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.PostFormAsync("/Profile", "/Profile", ProfileTests.ValidProfile(await _factory.TestGroupIdAsync()))).StatusCode);
 
         using var admin = await AdminAsync();
         var response = await admin.PostFormAsync($"/Users/Edit/{user.Id}", $"/Users/Edit/{user.Id}",

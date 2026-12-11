@@ -40,7 +40,6 @@ public static class UsersViewModelMapper
         DrinkTickets = member.Profile?.DrinkTickets ?? 0,
         TivoliSheets = member.Profile?.TivoliSheets ?? 0,
         ChildName = member.Profile?.ChildName ?? string.Empty,
-        ChildClass = member.Profile?.ChildClass ?? string.Empty,
         UpdatedText = member.Profile is null ? string.Empty : member.Profile.UpdatedAt.ToDanishDateTimeText(),
         Groups = member.Groups.ToUserGroupTagViewModels()
     };

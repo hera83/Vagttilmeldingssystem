@@ -10,9 +10,8 @@ public class ProfileDto
     public int DrinkTickets { get; set; }
     public int TivoliSheets { get; set; }
     public string ChildName { get; set; } = string.Empty;
-    public string ChildClass { get; set; } = string.Empty;
 
-    /// <summary>Alle påkrævede felter er udfyldt (krav K02/K03).</summary>
+    /// <summary>Alle påkrævede felter er udfyldt, og brugeren er medlem af mindst én gruppe (krav K02/K03, step 24).</summary>
     public bool IsComplete { get; set; }
     public bool EmailNotifications { get; set; } = true;
 

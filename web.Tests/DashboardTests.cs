@@ -5,6 +5,7 @@ using web.Data.Models;
 using web.Extensions;
 using web.Managers.Dashboard.Dtos;
 using web.Managers.Dashboard.Interfaces;
+using web.Repositories.Groups.Interfaces;
 using web.Repositories.Profiles.Dtos;
 using web.Repositories.Profiles.Interfaces;
 using web.Repositories.Shifts.Interfaces;
@@ -134,10 +135,13 @@ public class DashboardTests : IClassFixture<WebAppFactory>
         var shift = await _factory.CreateShiftAsync(ev.Id, 5, title: "Bod; kage \"special\"");
         await _factory.OpenShiftsAsync(shift.Id);
         var user = await _factory.CreateUserAsync($"csv-{Guid.NewGuid():N}@test.local");
+        var groupA = await _factory.GetOrCreateGroupAsync("CSV 9B");
+        var groupB = await _factory.GetOrCreateGroupAsync("CSV 6A");
+        await _factory.WithServiceAsync<IGroupRepository, int>(r => r.SetUserGroupsAsync(user.Id, [groupA.Id, groupB.Id]));
         await _factory.WithServiceAsync<IProfileRepository, ProfileDto>(r => r.SaveAsync(user.Id, new SaveProfileDto
         {
             FullName = "Søren Ærø-Åby", Address = "Skolevej 1", Phone = "+45 12 34 56 78", ShirtSize = "XL",
-            DrinkTickets = 4, TivoliSheets = 2, ChildName = "=HYPERLINK(\"x\")", ChildClass = "6.A"
+            DrinkTickets = 4, TivoliSheets = 2, ChildName = "=HYPERLINK(\"x\")"
         }));
         using var browser = _factory.CreateBrowser();
         await browser.LoginAsync(user.UserName, WebAppFactory.UserPassword);
@@ -152,10 +156,10 @@ public class DashboardTests : IClassFixture<WebAppFactory>
         var bytes = await response.Content.ReadAsByteArrayAsync();
         Assert.Equal(Encoding.UTF8.GetPreamble(), bytes[..3]);
         var lines = Encoding.UTF8.GetString(bytes[3..]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Vagt;Dato;Tid;Navn;Telefon;E-mail;Trøjestørrelse;Væskebilletter;Tivoliark;Barnets navn;Klasse;Tilmeldt", lines[0]);
+        Assert.Equal("Vagt;Dato;Tid;Navn;Telefon;E-mail;Trøjestørrelse;Væskebilletter;Tivoliark;Barnets navn;Grupper;Tilmeldt", lines[0]);
         var row = Assert.Single(lines[1..]);
         Assert.StartsWith("\"Bod; kage \"\"special\"\"\";", row);
-        Assert.Contains(";Søren Ærø-Åby;'+45 12 34 56 78;" + user.UserName + ";XL;4;2;\"'=HYPERLINK(\"\"x\"\")\";6.A;Selv", row);
+        Assert.Contains(";Søren Ærø-Åby;'+45 12 34 56 78;" + user.UserName + ";XL;4;2;\"'=HYPERLINK(\"\"x\"\")\";CSV 6A, CSV 9B;Selv", row);
     }
 
     [Fact]

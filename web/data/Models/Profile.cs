@@ -18,7 +18,6 @@ public class Profile : EntityBase
     public int TivoliSheets { get; set; }
 
     public string ChildName { get; set; } = string.Empty;
-    public string ChildClass { get; set; } = string.Empty;
 
     /// <summary>E-mails om frigivelser, bekræftelser og påmindelser. Invitation og nulstilling sendes altid.</summary>
     public bool EmailNotifications { get; set; } = true;

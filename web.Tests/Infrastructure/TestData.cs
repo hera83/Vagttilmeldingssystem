@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using web.Data;
 using web.Data.Models;
 using web.Repositories.Events.Dtos;
+using web.Repositories.Groups.Dtos;
+using web.Repositories.Groups.Interfaces;
 using web.Repositories.Events.Interfaces;
 using web.Repositories.Shifts.Dtos;
 using web.Repositories.Shifts.Interfaces;
@@ -50,14 +52,31 @@ public static class TestData
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Giver brugeren en komplet profil (krav for tilmelding).</summary>
-    public static Task CompleteProfileAsync(this WebAppFactory factory, Guid userId) =>
-        factory.WithServiceAsync<web.Repositories.Profiles.Interfaces.IProfileRepository, web.Repositories.Profiles.Dtos.ProfileDto>(r =>
+    /// <summary>Navnet på den gruppe, <see cref="CompleteProfileAsync"/> gør brugerne til medlem af.</summary>
+    public const string TestGroupName = "Testgruppe";
+
+    /// <summary>Id'et på <see cref="TestGroupName"/> i fabrikkens database (oprettes første gang).</summary>
+    public static async Task<Guid> TestGroupIdAsync(this WebAppFactory factory) =>
+        (await factory.GetOrCreateGroupAsync(TestGroupName)).Id;
+
+    /// <summary>Henter gruppen med navnet, eller opretter den.</summary>
+    public static Task<GroupDto> GetOrCreateGroupAsync(this WebAppFactory factory, string name) =>
+        factory.WithServiceAsync<IGroupRepository, GroupDto>(async r =>
+            await r.CreateAsync(new CreateGroupDto { Name = name })
+            ?? (await r.GetAllAsync()).Single(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Giver brugeren en komplet profil (krav for tilmelding): alle felter og medlemskab af <see cref="TestGroupName"/>.</summary>
+    public static async Task CompleteProfileAsync(this WebAppFactory factory, Guid userId)
+    {
+        var groupId = await factory.TestGroupIdAsync();
+        await factory.WithServiceAsync<IGroupRepository, int>(r => r.AddMembersAsync(groupId, [userId]));
+        await factory.WithServiceAsync<web.Repositories.Profiles.Interfaces.IProfileRepository, web.Repositories.Profiles.Dtos.ProfileDto>(r =>
             r.SaveAsync(userId, new web.Repositories.Profiles.Dtos.SaveProfileDto
             {
                 FullName = "Test Forælder", Address = "Skolevej 1", Phone = "12345678", ShirtSize = "M",
-                DrinkTickets = 2, TivoliSheets = 1, ChildName = "Test Barn", ChildClass = "1.A"
+                DrinkTickets = 2, TivoliSheets = 1, ChildName = "Test Barn"
             }));
+    }
 
     /// <summary>Opretter mange brugere hurtigt (uden at hashe en rigtig adgangskode). De kan ikke logge ind.</summary>
     public static async Task<List<Guid>> CreateBulkUsersAsync(this WebAppFactory factory, int count)

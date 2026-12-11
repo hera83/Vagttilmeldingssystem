@@ -9,5 +9,4 @@ public class SaveProfileDto
     public int DrinkTickets { get; set; }
     public int TivoliSheets { get; set; }
     public string ChildName { get; set; } = string.Empty;
-    public string ChildClass { get; set; } = string.Empty;
 }

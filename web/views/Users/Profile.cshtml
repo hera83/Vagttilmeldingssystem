@@ -54,7 +54,7 @@
     {
         @if (!Model.IsComplete)
         {
-            <div class="alert alert-warning"><icon name="info" /><p>Profilen mangler oplysninger. Brugeren kan ikke tilmelde sig vagter.</p></div>
+            <div class="alert alert-warning"><icon name="info" /><p>Profilen mangler oplysninger eller en gruppe. Brugeren kan ikke tilmelde sig vagter.</p></div>
         }
         <dl class="details">
             <dt>Fulde navn</dt><dd>@Model.FullName</dd>
@@ -65,7 +65,7 @@
             <dt>Væskebilletter</dt><dd>@Model.DrinkTickets stk.</dd>
             <dt>Tivolibilletter</dt><dd>@Model.TivoliSheets ark</dd>
             <dt>Barnets navn</dt><dd>@Model.ChildName</dd>
-            <dt>Klasse</dt><dd>@Model.ChildClass</dd>
+            <dt>Grupper</dt><dd>@(Model.Groups.Count == 0 ? "Ingen (skal vælges på Min profil)" : string.Join(", ", Model.Groups.Select(x => x.Name)))</dd>
         </dl>
     }
 </section>

@@ -140,6 +140,12 @@ public class GroupRepository(WebDbContext dbContext) : IGroupRepository
     public Task<List<UserGroupDto>> GetMembershipsForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Memberships().Where(x => x.UserId == userId).ToListAsync(cancellationToken);
 
+    public async Task<List<UserGroupDto>> GetMembershipsForUsersAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
+    {
+        var ids = userIds.Distinct().ToList();
+        return await Memberships().Where(x => ids.Contains(x.UserId)).ToListAsync(cancellationToken);
+    }
+
     private IQueryable<UserGroupDto> Memberships() =>
         from m in dbContext.GroupMembers.AsNoTracking()
         join g in dbContext.Groups on m.GroupId equals g.Id

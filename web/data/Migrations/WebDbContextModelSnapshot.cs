@@ -358,11 +358,6 @@ namespace web.data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ChildClass")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("ChildName")
                         .IsRequired()
                         .HasMaxLength(200)

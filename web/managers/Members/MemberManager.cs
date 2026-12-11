@@ -73,8 +73,18 @@ public class MemberManager(
         };
     }
 
-    public async Task<ProfileDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, CancellationToken cancellationToken = default)
+    public async Task<SaveMemberProfileResultDto> SaveProfileAsync(Guid userId, SaveProfileDto dto, IEnumerable<Guid> groupIds, CancellationToken cancellationToken = default)
     {
+        // Mindst én gruppe er påkrævet (step 24). Findes ingen af de valgte (slettet imens eller manipuleret), gemmes intet.
+        var existing = (await groupRepository.GetAllAsync(cancellationToken)).Select(x => x.Id).ToHashSet();
+        var valid = groupIds.Where(existing.Contains).Distinct().ToList();
+        if (valid.Count == 0)
+        {
+            return new SaveMemberProfileResultDto { Status = SaveMemberProfileStatus.NoValidGroups };
+        }
+
+        // Grupperne først: profilen hentes igen bagefter, og "komplet" kræver mindst én gruppe.
+        await groupRepository.SetUserGroupsAsync(userId, valid, cancellationToken);
         var profile = await profileRepository.SaveAsync(userId, dto, cancellationToken);
 
         // Brugerens navn og profilens fulde navn er det samme navn (FullName er påkrævet i formularen).
@@ -83,7 +93,7 @@ public class MemberManager(
             await userRepository.SetDisplayNameAsync(userId, profile.FullName, cancellationToken);
         }
 
-        return profile;
+        return new SaveMemberProfileResultDto { Status = SaveMemberProfileStatus.Saved, Profile = profile };
     }
 
     public async Task<UpdateMemberResultDto> UpdateMemberAsync(Guid userId, string userName, UpdateUserDto dto, CancellationToken cancellationToken = default)

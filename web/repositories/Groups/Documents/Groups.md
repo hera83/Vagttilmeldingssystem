@@ -1,6 +1,6 @@
 # Groups (repository)
 
-**Formål:** Grupper af brugere, fx klasserne **6A** og **9B**, og hvem der er medlem af dem. En bruger kan være i flere grupper.
+**Formål:** Grupper af brugere, fx klasserne **6A** og **9B**, og hvem der er medlem af dem. En bruger kan være i flere grupper. Brugerne vælger også selv deres grupper på **Min profil** (step 24), og en profil er først komplet med mindst én gruppe.
 **Brug det når:** opgaven handler om at oprette, omdøbe eller slette grupper, eller om at se, tilføje og fjerne medlemmer.
 **Brug det ikke til:** brugerne selv (det er `Users`) eller hvem der kan se en begivenhed (det er `Events`).
 **Tabeller/filer:** `Groups` (`Name` unik uden forskel på store og små bogstaver), `GroupMembers` (unik `GroupId` + `UserId`, FK `Cascade` til både `Groups` og `Users`)
@@ -18,6 +18,7 @@
 | `RemoveMemberAsync(Guid groupId, Guid userId)` | Fjerner medlemskabet. `false`, hvis brugeren ikke var medlem. |
 | `GetMembershipsAsync()` | Alle medlemskaber med gruppenavn (til brugerlisten). |
 | `GetMembershipsForUserAsync(Guid userId)` | Én brugers medlemskaber. |
+| `GetMembershipsForUsersAsync(IEnumerable<Guid> userIds)` | Medlemskaberne for flere brugere (kolonnen **Grupper** i deltagerlisten). Kun til admin. |
 | `SetUserGroupsAsync(Guid userId, IEnumerable<Guid> groupIds)` | Gør brugeren til medlem af præcis disse grupper. Ukendte grupper ignoreres. |
 | `DeleteMembershipsForUserAsync(Guid userId)` | Fjerner alle brugerens medlemskaber (anonymisering). |
 

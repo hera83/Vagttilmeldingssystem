@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using web.Data;
 using web.Repositories.Profiles.Dtos;
@@ -8,21 +9,26 @@ namespace web.Repositories.Profiles;
 
 public class ProfileRepository(WebDbContext dbContext) : IProfileRepository
 {
+    // "Komplet" kræver mindst ét medlemskab i GroupMembers (step 24), så projektionen får tabellen med.
+    private Expression<Func<Data.Models.Profile, ProfileDto>> ToDto => ProfileMapper.ToDtoExpression(dbContext.GroupMembers);
+
+    private Expression<Func<Data.Models.Profile, bool>> IsComplete => ProfileMapper.IsCompleteExpression(dbContext.GroupMembers);
+
     public Task<ProfileDto?> GetByUserIdAsync(Guid userId, CancellationToken cancellationToken = default) =>
         dbContext.Profiles.AsNoTracking()
             .Where(x => x.UserId == userId)
-            .Select(ProfileMapper.ToDtoExpression)
+            .Select(ToDto)
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<bool> IsCompleteAsync(Guid userId, CancellationToken cancellationToken = default) =>
         dbContext.Profiles.AsNoTracking()
             .Where(x => x.UserId == userId)
-            .Where(ProfileMapper.IsCompleteExpression)
+            .Where(IsComplete)
             .AnyAsync(cancellationToken);
 
     public async Task<HashSet<Guid>> GetCompleteUserIdsAsync(CancellationToken cancellationToken = default) =>
         (await dbContext.Profiles.AsNoTracking()
-            .Where(ProfileMapper.IsCompleteExpression)
+            .Where(IsComplete)
             .Select(x => x.UserId)
             .ToListAsync(cancellationToken)).ToHashSet();
 
@@ -40,7 +46,9 @@ public class ProfileRepository(WebDbContext dbContext) : IProfileRepository
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return entity.ToDto();
+
+        // Hentes igen, fordi IsComplete også afhænger af brugerens grupper.
+        return (await GetByUserIdAsync(userId, cancellationToken))!;
     }
 
     public async Task<bool> SetFullNameAsync(Guid userId, string fullName, CancellationToken cancellationToken = default)
@@ -86,7 +94,7 @@ public class ProfileRepository(WebDbContext dbContext) : IProfileRepository
         var ids = userIds.Distinct().ToList();
         return await dbContext.Profiles.AsNoTracking()
             .Where(x => ids.Contains(x.UserId))
-            .Select(ProfileMapper.ToDtoExpression)
+            .Select(ToDto)
             .ToDictionaryAsync(x => x.UserId, cancellationToken);
     }
 
