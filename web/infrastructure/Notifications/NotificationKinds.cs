@@ -8,6 +8,9 @@ public static class NotificationKinds
     public const string Invitation = "Invitation";
     public const string PasswordReset = "PasswordReset";
     public const string EnrollmentConfirmation = "EnrollmentConfirmation";
+
+    /// <summary>Velkomstmail til en forælder, der har oprettet sig selv på login-siden (step 26).</summary>
+    public const string Welcome = "Welcome";
     public const string Reminder48 = "Reminder48";
     public const string Reminder24 = "Reminder24";
 
@@ -22,6 +25,7 @@ public static class NotificationKinds
         Invitation => "Vælg adgangskode",
         PasswordReset => "Vælg ny adgangskode",
         EnrollmentConfirmation => "Se mine vagter",
+        Welcome => "Log ind",
         ShiftsOpened => "Se ledige vagter",
         Reminder48 or Reminder24 => "Se vagten",
         _ => "Åbn Vagttilmelding"

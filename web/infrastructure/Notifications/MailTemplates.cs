@@ -24,6 +24,33 @@ public static partial class MailTemplates
         $"Du logger ind med din e-mail: {userName}\n\n" +
         "Har du ikke regnet med at blive oprettet, kan du se bort fra mailen.");
 
+    /// <summary>
+    /// Velkomstmail efter oprettelse på login-siden (step 26). Kun brugerens egne oplysninger og aldrig adgangskoden.
+    /// Linkene udelades, når App:Domain ikke er sat. Den sidste linje er advarslen, hvis en anden har brugt e-mailen.
+    /// </summary>
+    public static MailText Welcome(string userName, IReadOnlyList<string> groupNames, string? loginLink, string? installLink)
+    {
+        var body = new StringBuilder("Din bruger i Vagttilmelding er oprettet. Her kan du se ledige vagter og tilmelde dig, fx til skolefesten.\n\n");
+        body.Append($"Du logger ind med din e-mail: {userName}");
+        if (groupNames.Count > 0)
+        {
+            body.Append($"\n{(groupNames.Count == 1 ? "Din gruppe" : "Dine grupper")}: {string.Join(", ", groupNames)}");
+        }
+
+        if (loginLink is not null)
+        {
+            body.Append($"\n\nLog ind her:\n{loginLink}");
+        }
+
+        if (installLink is not null)
+        {
+            body.Append($"\n\nInstallér appen på din telefon, så har du den lige ved hånden og kan få besked, når der åbnes for nye vagter. Sådan gør du:\n{installLink}");
+        }
+
+        body.Append("\n\nHar du ikke selv oprettet brugeren, så svar på denne mail, så administratoren kan slette den.");
+        return new MailText("Velkommen til Vagttilmelding", body.ToString());
+    }
+
     public static MailText PasswordReset(string link, int validMinutes) => new(
         "Nulstil din adgangskode til Vagttilmelding",
         "Vi har fået en anmodning om at nulstille din adgangskode.\n\n" +

@@ -1,4 +1,10 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using web.Data;
+using web.Data.Models;
+using web.Infrastructure.Notifications;
+using web.Managers.Notifications.Interfaces;
 using web.Managers.Registration.Dtos;
 using web.Managers.Registration.Interfaces;
 using web.Repositories.Groups.Dtos;
@@ -11,7 +17,7 @@ using web.Tests.Infrastructure;
 
 namespace web.Tests;
 
-/// <summary>Opret bruger på login-siden (step 25): åbn/luk under Brugere, formularen, oprettelsen og værnene.</summary>
+/// <summary>Opret bruger på login-siden (step 25): åbn/luk under Brugere, formularen, oprettelsen, værnene og velkomstmailen (step 26).</summary>
 public class RegistrationTests : IClassFixture<WebAppFactory>
 {
     private const string Password = "Hemmelig-123";
@@ -27,6 +33,12 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         _factory.WithServiceAsync<IUserRepository, UserDto?>(r => r.GetByUserNameAsync(email));
 
     private static readonly KeyValuePair<string, string>[] NoFields = [];
+
+    private Task<int> SendDueAsync() => _factory.WithServiceAsync<INotificationManager, int>(m => m.SendDueAsync());
+
+    private Task<List<Notification>> WelcomeQueueForAsync(Guid userId) =>
+        _factory.WithServiceAsync<WebDbContext, List<Notification>>(db => db.Notifications.AsNoTracking()
+            .Where(x => x.UserId == userId && x.Kind == NotificationKinds.Welcome).ToListAsync());
 
     private static string NewEmail() => $"reg-{Guid.NewGuid():N}@test.local";
 
@@ -181,6 +193,98 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
     }
 
     [Fact]
+    public async Task Oprettelse_SenderVelkomstmail_MedEmailGrupperOgLinks_UdenAdgangskode()
+    {
+        await SetOpenAsync(true);
+        var groupB = await _factory.GetOrCreateGroupAsync("Velkomst 9B");
+        var groupA = await _factory.GetOrCreateGroupAsync("Velkomst 6A");
+        var email = NewEmail();
+        using var browser = _factory.CreateBrowser();
+
+        var response = await browser.PostFormAsync("/Account/Register", "/Account/Register", Form(email, [groupB.Id, groupA.Id]));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var user = (await FindUserAsync(email))!;
+
+        // Lagt i køen under oprettelsen og sendt af køen bagefter (workeren er slået fra i testene).
+        var queued = Assert.Single(await WelcomeQueueForAsync(user.Id));
+        Assert.Equal(NotificationChannel.Email, queued.Channel);
+        Assert.Equal(NotificationStatus.Pending, queued.Status);
+        await SendDueAsync();
+
+        var mail = Assert.Single(_factory.Mail.SentTo(email));
+        Assert.Equal("Velkommen til Vagttilmelding", mail.Subject);
+        Assert.StartsWith("Hej Mette Hansen", mail.TextBody);
+        Assert.Contains($"Du logger ind med din e-mail: {email}", mail.TextBody);
+        Assert.Contains("Dine grupper: Velkomst 6A, Velkomst 9B", mail.TextBody);
+        Assert.Contains($"Log ind her:\n{WebAppFactory.BaseUrl}/Account/Login", mail.TextBody);
+        Assert.Contains($"{WebAppFactory.BaseUrl}/Home/Install", mail.TextBody);
+        Assert.Contains("Har du ikke selv oprettet brugeren, så svar på denne mail", mail.TextBody);
+        Assert.Contains($"href=\"{WebAppFactory.BaseUrl}/Account/Login\"", mail.HtmlBody);
+        Assert.Contains(">Log ind</a>", mail.HtmlBody);
+        Assert.DoesNotContain(Password, mail.TextBody);
+        Assert.DoesNotContain(Password, mail.HtmlBody);
+        Assert.Equal(NotificationStatus.Sent, Assert.Single(await WelcomeQueueForAsync(user.Id)).Status);
+
+        // Kun én velkomstmail, også hvis køen kører igen.
+        await SendDueAsync();
+        Assert.Single(_factory.Mail.SentTo(email));
+    }
+
+    [Fact]
+    public async Task VelkomstmailMedEnGruppe_BrugerEntal()
+    {
+        await SetOpenAsync(true);
+        var email = NewEmail();
+        using var browser = _factory.CreateBrowser();
+
+        await browser.PostFormAsync("/Account/Register", "/Account/Register", Form(email, [await _factory.TestGroupIdAsync()]));
+        await SendDueAsync();
+
+        var mail = Assert.Single(_factory.Mail.SentTo(email));
+        Assert.Contains($"Din gruppe: {TestData.TestGroupName}", mail.TextBody);
+        Assert.DoesNotContain("Dine grupper", mail.TextBody);
+    }
+
+    [Fact]
+    public async Task UdenMailOpsaetning_OprettesBrugerenAlligevel_OgVelkomstmailenSpringesOver()
+    {
+        await SetOpenAsync(true);
+        var email = NewEmail();
+        _factory.Mail.Configured = false;
+        try
+        {
+            using var browser = _factory.CreateBrowser();
+            var response = await browser.PostFormAsync("/Account/Register", "/Account/Register", Form(email, [await _factory.TestGroupIdAsync()]));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Contains("Din bruger er oprettet.", await browser.GetHtmlAsync("/Account/Login"));
+
+            await SendDueAsync();
+            var user = (await FindUserAsync(email))!;
+            Assert.Equal(NotificationStatus.Skipped, Assert.Single(await WelcomeQueueForAsync(user.Id)).Status);
+            Assert.Empty(_factory.Mail.SentTo(email));
+        }
+        finally
+        {
+            _factory.Mail.Configured = true;
+        }
+    }
+
+    [Fact]
+    public async Task AdministratorensOprettelse_GiverIngenVelkomstmail()
+    {
+        var email = NewEmail();
+        using var admin = await AdminAsync();
+        var response = await admin.PostFormAsync("/Users/Create", "/Users/Create",
+            ("UserName", email), ("DisplayName", "Ida Invitation"), ("SendInvitation", "true"), ("SendInvitation", "false"));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        await SendDueAsync();
+
+        var user = (await FindUserAsync(email))!;
+        Assert.Empty(await WelcomeQueueForAsync(user.Id));
+        Assert.Equal("Du er inviteret til Vagttilmelding", Assert.Single(_factory.Mail.SentTo(email)).Subject);
+    }
+
+    [Fact]
     public async Task DubletEmail_Afvises_UdenForskelPaaStoreOgSmaaBogstaver()
     {
         await SetOpenAsync(true);
@@ -193,6 +297,9 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         Assert.Contains("Der findes allerede en bruger med denne e-mail. Log ind, eller brug Glemt adgangskode.", html);
         Assert.DoesNotContain(Password, html);
         Assert.Equal(existing.DisplayName, (await FindUserAsync(existing.UserName))!.DisplayName);
+
+        // Den eksisterende bruger får ingen velkomstmail.
+        Assert.Empty(await WelcomeQueueForAsync(existing.Id));
     }
 
     [Fact]
