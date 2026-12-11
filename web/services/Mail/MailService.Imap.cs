@@ -85,6 +85,7 @@ public partial class MailService
                 ReplyTo = message.ReplyTo.Mailboxes.FirstOrDefault() is { } replyTo ? ToAddress(replyTo) : null,
                 To = message.To.Mailboxes.Select(ToAddress).ToList(),
                 Cc = message.Cc.Mailboxes.Select(ToAddress).ToList(),
+                Bcc = message.Bcc.Mailboxes.Select(ToAddress).ToList(),
                 Subject = message.Subject ?? string.Empty,
                 DateUtc = message.Date.UtcDateTime,
                 MessageId = message.MessageId,

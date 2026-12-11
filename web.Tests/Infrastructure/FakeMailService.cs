@@ -46,6 +46,35 @@ public partial class FakeMailService : IMailService
         return Task.FromResult(new SendMailResponseDto { MessageId = messageId, Delivery = MailDelivery.Pickup });
     }
 
+    /// <summary>Sættes den, kaster SaveToSentAsync den (kopien i Sendt kan ikke gemmes).</summary>
+    public MailException? SaveToSentError { get; set; }
+
+    public Task<bool> SaveToSentAsync(SaveToSentRequestDto request, CancellationToken cancellationToken = default)
+    {
+        if (SaveToSentError is not null)
+        {
+            throw SaveToSentError;
+        }
+
+        if (!MailboxConfigured)
+        {
+            return Task.FromResult(false);
+        }
+
+        AddMessage(MailFolder.Sent, new MailMessageDto
+        {
+            From = new MailAddressDto { Name = "Vagttilmelding", Address = SystemAddress },
+            To = [new MailAddressDto { Name = request.ToName, Address = SystemAddress }],
+            Bcc = request.Bcc.Select(x => new MailAddressDto { Name = x.Name, Address = x.Address }).ToList(),
+            Subject = request.Subject,
+            TextBody = request.TextBody,
+            HtmlBody = request.HtmlBody,
+            MessageId = $"{Guid.NewGuid():N}@test.local",
+            Seen = true
+        });
+        return Task.FromResult(true);
+    }
+
     // ----- Postkassen (IMAP) i hukommelsen -----
 
     public const string SystemAddress = "system@test.local";

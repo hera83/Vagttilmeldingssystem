@@ -1,4 +1,5 @@
 @model web.ViewModels.Mailbox.ComposeMailboxViewModel
+@using web.ViewModels.Mailbox
 @{
     ViewData["Title"] = "Skriv ny mail";
 }
@@ -6,15 +7,45 @@
 <div class="page-header">
     <div>
         <h1>Skriv ny mail</h1>
-        <p>Mailen sendes fra systemets postkasse. Vælg en bruger fra listen, eller skriv en adresse.</p>
+        <p>Mailen sendes fra systemets postkasse. Svar lander i Indbakke.</p>
     </div>
 </div>
 
 <div class="card form form-wide">
-    <form asp-action="Compose" method="post" novalidate>
+    @* site.js viser kun feltet til det valgte og sætter bekræftelsen (data-confirm) ved En gruppe og Alle brugere.
+       Uden JavaScript er alle felterne synlige, og kun feltet til det valgte bruges. *@
+    <form asp-action="Compose" method="post" novalidate data-compose data-confirm-title="Send mailen?">
         <div asp-validation-summary="ModelOnly"></div>
 
-        <div class="field">
+        <fieldset class="field audience">
+            <legend>@Html.DisplayNameFor(m => m.RecipientType)</legend>
+            <div class="choice-list">
+                <label class="choice">
+                    <input type="radio" asp-for="RecipientType" id="RecipientType_Person" value="@ComposeRecipientType.Person" data-compose-type />
+                    <span class="choice-main">
+                        <strong>En person</strong>
+                        <span class="muted small">Vælg en bruger fra listen, eller skriv en adresse.</span>
+                    </span>
+                </label>
+                <label class="choice">
+                    <input type="radio" asp-for="RecipientType" id="RecipientType_Group" value="@ComposeRecipientType.Group" data-compose-type />
+                    <span class="choice-main">
+                        <strong>En gruppe</strong>
+                        <span class="muted small">Alle aktive brugere i gruppen, fx en klasse.</span>
+                    </span>
+                </label>
+                <label class="choice">
+                    <input type="radio" asp-for="RecipientType" id="RecipientType_All" value="@ComposeRecipientType.All" data-compose-type />
+                    <span class="choice-main">
+                        <strong>Alle brugere</strong>
+                        <span class="muted small">Alle @MailboxViewModelMapper.UsersText(Model.AllCount) med adgang, også administratorer.</span>
+                    </span>
+                </label>
+            </div>
+            <span asp-validation-for="RecipientType"></span>
+        </fieldset>
+
+        <div class="field" data-compose-for="Person">
             <label asp-for="ToAddress" class="required"></label>
             <input asp-for="ToAddress" type="email" list="recipients" autocomplete="off" />
             <datalist id="recipients">
@@ -23,8 +54,33 @@
                     <option value="@recipient.Email">@recipient.DisplayName</option>
                 }
             </datalist>
+            <span class="help" data-compose-nojs>Bruges kun ved <strong>En person</strong>.</span>
             <span asp-validation-for="ToAddress"></span>
         </div>
+
+        <div class="field" data-compose-for="Group">
+            <label asp-for="GroupId" class="required"></label>
+            @if (Model.GroupOptions.Count == 0)
+            {
+                <p class="help">Der er ingen grupper endnu. <a asp-controller="Groups" asp-action="Create">Opret en gruppe</a>, fx 6A.</p>
+            }
+            else
+            {
+                <select asp-for="GroupId">
+                    <option value="">Vælg en gruppe</option>
+                    @foreach (var group in Model.GroupOptions)
+                    {
+                        <option value="@group.Id" data-name="@group.Name" data-count="@group.RecipientCount">@group.Name (@MailboxViewModelMapper.UsersText(group.RecipientCount))</option>
+                    }
+                </select>
+                <span class="help" data-compose-nojs>Bruges kun ved <strong>En gruppe</strong>.</span>
+            }
+            <span asp-validation-for="GroupId"></span>
+        </div>
+
+        <p class="help compose-many-note" data-compose-for="Group All" data-all-count="@Model.AllCount">
+            <icon name="info" />Hver modtager får sin egen mail, så ingen kan se de andres adresser. Deaktiverede brugere får ingen mail.
+        </p>
 
         <div class="field">
             <label asp-for="Subject" class="required"></label>

@@ -45,6 +45,39 @@ public class MailServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task KopiTilMange_GemmesIkke_MedPickupEllerUdenImap()
+    {
+        var request = new SaveToSentRequestDto
+        {
+            ToName = "Gruppen 6A (2 modtagere)",
+            Subject = "Skolefest",
+            TextBody = "Hej alle",
+            Bcc = [new() { Name = "Anne", Address = "anne@example.com" }]
+        };
+
+        // Pickup-mappen (udvikling): ingen kopi, selv om IMAP er sat op.
+        var pickup = Create(new()
+        {
+            ["Mail:FromAddress"] = "system@example.com", ["Mail:PickupDirectory"] = "app_files/MailPickup",
+            ["Mail:Imap:Host"] = "imap.invalid", ["Mail:Imap:UserName"] = "u", ["Mail:Imap:Password"] = "p"
+        });
+        Assert.False(await pickup.SaveToSentAsync(request));
+
+        // SMTP uden IMAP: ingen kopi.
+        var noImap = Create(new() { ["Mail:FromAddress"] = "system@example.com", ["Mail:Smtp:Host"] = "smtp.invalid" });
+        Assert.False(await noImap.SaveToSentAsync(request));
+
+        // IMAP sat op, men kopier slået fra.
+        var off = Create(new()
+        {
+            ["Mail:FromAddress"] = "system@example.com", ["Mail:Smtp:Host"] = "smtp.invalid", ["Mail:Imap:SaveSentCopy"] = "false",
+            ["Mail:Imap:Host"] = "imap.invalid", ["Mail:Imap:UserName"] = "u", ["Mail:Imap:Password"] = "p"
+        });
+        Assert.False(await off.SaveToSentAsync(request));
+        Assert.False(Directory.Exists(Path.Combine(_root, "app_files", "MailPickup")));
+    }
+
+    [Fact]
     public async Task Svar_FaarInReplyToOgReferences()
     {
         var service = Create(new() { ["Mail:FromAddress"] = "system@example.com", ["Mail:PickupDirectory"] = "app_files/MailPickup" });

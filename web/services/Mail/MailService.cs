@@ -81,7 +81,35 @@ public partial class MailService(IConfiguration configuration, IHostEnvironment 
         return response;
     }
 
-    private MimeMessage CreateMessage(SendMailRequestDto request)
+    public async Task<bool> SaveToSentAsync(SaveToSentRequestDto request, CancellationToken cancellationToken = default)
+    {
+        // Samme betingelser som kopien i SendAsync: ingen kopi med pickup-mappen (udvikling) eller uden IMAP.
+        if (!string.IsNullOrWhiteSpace(configuration["Mail:PickupDirectory"]) ||
+            !configuration.GetValue("Mail:Imap:SaveSentCopy", true) ||
+            !await IsMailboxConfiguredAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        var fromAddress = FromAddress();
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(FromName(), fromAddress));
+        message.To.Add(new MailboxAddress(request.ToName, fromAddress));
+        foreach (var recipient in request.Bcc)
+        {
+            if (MailboxAddress.TryParse(recipient.Address, out var address) && address.Address.Contains('@'))
+            {
+                message.Bcc.Add(new MailboxAddress(recipient.Name, address.Address));
+            }
+        }
+
+        message.Subject = request.Subject;
+        message.Body = new BodyBuilder { TextBody = request.TextBody, HtmlBody = request.HtmlBody }.ToMessageBody();
+        await AppendToSentAsync(message, cancellationToken);
+        return true;
+    }
+
+    private string FromAddress()
     {
         var fromAddress = configuration["Mail:FromAddress"];
         if (string.IsNullOrWhiteSpace(fromAddress) || !MailboxAddress.TryParse(fromAddress, out _))
@@ -89,14 +117,26 @@ public partial class MailService(IConfiguration configuration, IHostEnvironment 
             throw new MailException(HttpStatusCode.InternalServerError, "Mail:FromAddress er ikke sat eller er ikke en gyldig e-mailadresse.");
         }
 
+        return fromAddress;
+    }
+
+    private string FromName()
+    {
+        var fromName = configuration["Mail:FromName"];
+        return string.IsNullOrWhiteSpace(fromName) ? "Vagttilmelding" : fromName;
+    }
+
+    private MimeMessage CreateMessage(SendMailRequestDto request)
+    {
+        var fromAddress = FromAddress();
+
         if (!MailboxAddress.TryParse(request.ToAddress, out var to) || string.IsNullOrWhiteSpace(to.Address) || !to.Address.Contains('@'))
         {
             throw new MailException(HttpStatusCode.BadRequest, "Modtagerens e-mailadresse er ugyldig.");
         }
 
-        var fromName = configuration["Mail:FromName"];
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(string.IsNullOrWhiteSpace(fromName) ? "Vagttilmelding" : fromName, fromAddress));
+        message.From.Add(new MailboxAddress(FromName(), fromAddress));
         message.To.Add(new MailboxAddress(request.ToName, to.Address));
         message.Subject = request.Subject;
         if (!string.IsNullOrWhiteSpace(request.InReplyTo))

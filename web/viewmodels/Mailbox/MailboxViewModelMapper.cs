@@ -67,8 +67,12 @@ public static class MailboxViewModelMapper
             FromText = AddressText(message.From),
             KnownUserId = dto.Sender?.UserId,
             KnownUserName = dto.Sender?.DisplayName,
-            ToText = string.Join(", ", message.To.Select(AddressText)),
+            // En kopi til mange (step 30) har systemets egen adresse i Til; kun navnet ("Gruppen 6A (24 modtagere)") vises.
+            ToText = message.Bcc.Count > 0
+                ? string.Join(", ", message.To.Select(x => string.IsNullOrWhiteSpace(x.Name) ? x.Address : x.Name))
+                : string.Join(", ", message.To.Select(AddressText)),
             CcText = string.Join(", ", message.Cc.Select(AddressText)),
+            BccTexts = message.Bcc.Select(AddressText).ToList(),
             DateText = message.DateUtc.ToDanishDateTimeText(),
             Text = dto.Text,
             SafeHtml = dto.SafeHtml,
@@ -107,8 +111,30 @@ public static class MailboxViewModelMapper
         Body = model.Body
     };
 
+    public static ComposeManyDto ToComposeManyDto(this ComposeMailboxViewModel model) => new()
+    {
+        Audience = model.RecipientType == ComposeRecipientType.Group ? MailboxAudience.Group : MailboxAudience.All,
+        GroupId = model.RecipientType == ComposeRecipientType.Group ? model.GroupId : null,
+        Subject = model.Subject,
+        Body = model.Body
+    };
+
+    /// <summary>Fylder formularens valgmuligheder (forslag, grupper og antal) ud fra manageren.</summary>
+    public static ComposeMailboxViewModel WithOptions(this ComposeMailboxViewModel model, ComposeOptionsDto options)
+    {
+        model.Recipients = options.Recipients.ToRecipientOptions();
+        model.GroupOptions = options.Groups
+            .Select(x => new GroupOptionViewModel { Id = x.Id, Name = x.Name, RecipientCount = x.RecipientCount })
+            .ToList();
+        model.AllCount = options.AllCount;
+        return model;
+    }
+
     public static List<RecipientOptionViewModel> ToRecipientOptions(this List<RecipientDto> recipients) =>
         recipients.Select(x => new RecipientOptionViewModel { Email = x.Email, DisplayName = x.DisplayName }).ToList();
+
+    /// <summary>"1 bruger" / "24 brugere".</summary>
+    public static string UsersText(int count) => count == 1 ? "1 bruger" : $"{count} brugere";
 
     private static string AddressText(MailAddressDto address) =>
         string.IsNullOrWhiteSpace(address.Name) ? address.Address : $"{address.Name} <{address.Address}>";

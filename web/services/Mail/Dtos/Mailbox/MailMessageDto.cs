@@ -12,6 +12,10 @@ public class MailMessageDto
 
     public List<MailAddressDto> To { get; set; } = [];
     public List<MailAddressDto> Cc { get; set; } = [];
+
+    /// <summary>Kun i Sendt: modtagerne af en mail til en gruppe eller alle brugere (step 30).</summary>
+    public List<MailAddressDto> Bcc { get; set; } = [];
+
     public string Subject { get; set; } = string.Empty;
     public DateTime DateUtc { get; set; }
     public string? MessageId { get; set; }

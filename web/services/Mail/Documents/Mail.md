@@ -12,10 +12,11 @@
 | `SendAsync(SendMailRequestDto request)` | SMTP `MAIL FROM`/`RCPT TO`/`DATA` | Sender én mail (tekst + valgfri HTML) fra `Mail:FromAddress` med headeren `Auto-Submitted: auto-generated`. Med `Mail:PickupDirectory` gemmes den som `.eml`-fil i stedet (relativ sti ud fra content root, fx `app_files/MailPickup`). |
 
 | `SendAsync` med `InReplyTo`/`References` | | Svar bliver i samme tråd hos modtageren. Med `SaveCopyToSent` (kun webmailen) gemmes en kopi i Sendt via IMAP `APPEND`, når mailen er sendt med SMTP (ikke med pickup-mappen). Fejler kopien, står det i `SentCopyError`, men mailen er sendt. |
+| `SaveToSentAsync(SaveToSentRequestDto)` | IMAP `APPEND` | Sender intet. Gemmer én kopi i Sendt af en mail, der er sendt til mange modtagere hver for sig (Indbakke til en gruppe eller alle, step 30): **Til** er systemets egen adresse med navnet fra `ToName` (fx "Gruppen 6A (24 modtagere)"), og modtagerne står i `Bcc` (ugyldige adresser springes over). `false` uden kopi med `Mail:PickupDirectory`, uden IMAP eller med `Mail:Imap:SaveSentCopy = false`. IMAP-fejl kastes som `MailException`. |
 | `IsMailboxConfiguredAsync()` | – | `Mail:Imap:Host` er sat. |
 | `GetMailboxStatusAsync()` | IMAP `STATUS INBOX (UNSEEN)` | Antal ulæste i Indbakke. |
 | `ListMessagesAsync(ListMessagesRequestDto)` | IMAP `SEARCH` + `FETCH` | Mails i Indbakke, Sendt eller Papirkurv, nyeste først, søgning i afsender og emne, sider (højst 200), antal ulæste. En Sendt-/Papirkurv-mappe, der ikke findes endnu, giver en tom liste. |
-| `GetMessageAsync(MailFolder, uint uid)` | IMAP `FETCH BODY.PEEK[]` | Én mail med tekst, rå HTML (skal renses før visning), Reply-To, Message-ID, References og vedhæftninger. Markerer den ikke som læst. `null`, hvis den ikke findes. |
+| `GetMessageAsync(MailFolder, uint uid)` | IMAP `FETCH BODY.PEEK[]` | Én mail med tekst, rå HTML (skal renses før visning), Reply-To, To, Cc, Bcc (kun kopier fra `SaveToSentAsync` har Bcc), Message-ID, References og vedhæftninger. Markerer den ikke som læst. `null`, hvis den ikke findes. |
 | `SetSeenAsync(MailFolder, uint uid, bool seen)` | IMAP `STORE ±FLAGS \Seen` | Læst/ulæst. |
 | `DeleteAsync(MailFolder, uint uid)` | IMAP `MOVE` / `STORE \Deleted` + `EXPUNGE` | Flytter til Papirkurv (oprettes, hvis den mangler), eller sletter helt fra Papirkurv. |
 | `GetAttachmentAsync(MailFolder, uint uid, int index)` | IMAP `FETCH` | Én vedhæftning (højst 25 MB, ellers 413). |

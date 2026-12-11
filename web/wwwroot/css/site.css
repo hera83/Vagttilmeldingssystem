@@ -655,6 +655,10 @@ a.kpi:hover { border-color: var(--primary); }
 .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 .mail-headers { margin-bottom: 1rem; }
 .mail-headers .badge { margin-left: .4rem; }
+.mail-recipients summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+.mail-recipients ul { margin: .5rem 0 0; padding-left: 1.25rem; max-height: 16rem; overflow-y: auto; overflow-wrap: anywhere; }
+.compose-many-note { display: flex; align-items: flex-start; gap: .5rem; color: var(--text-muted); font-size: .9rem; margin: -.25rem 0 1.25rem; }
+.compose-many-note .icon { margin-top: .1rem; }
 .mail-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font); line-height: 1.55; border-top: 1px solid var(--border); padding-top: 1rem; }
 .mail-html { overflow-wrap: anywhere; border-top: 1px solid var(--border); padding-top: 1rem; overflow-x: auto; }
 .mail-html table { max-width: 100%; }

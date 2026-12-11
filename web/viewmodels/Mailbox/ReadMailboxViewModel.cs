@@ -11,6 +11,9 @@ public class ReadMailboxViewModel
     public string? KnownUserName { get; set; }
     public string ToText { get; set; } = string.Empty;
     public string CcText { get; set; } = string.Empty;
+
+    /// <summary>Kopien i Sendt af en mail til en gruppe eller alle brugere (step 30): modtagerne, én pr. linje.</summary>
+    public List<string> BccTexts { get; set; } = [];
     public string DateText { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
 

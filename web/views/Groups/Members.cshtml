@@ -9,6 +9,7 @@
         <p>@(Model.Members.Count == 1 ? "1 medlem" : $"{Model.Members.Count} medlemmer")</p>
     </div>
     <div class="page-actions">
+        <a class="btn btn-primary" asp-controller="Mailbox" asp-action="Compose" asp-route-groupId="@Model.GroupId"><icon name="mail" />Skriv til gruppen</a>
         <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.GroupId"><icon name="edit" />Omdøb</a>
         <form asp-action="Delete" asp-route-id="@Model.GroupId" method="post" data-confirm-title="Slet gruppe"
               data-confirm="Vil du slette gruppen @Model.GroupName? @(Model.Members.Count == 0 ? "" : $"De {Model.Members.Count} medlemmer fjernes fra gruppen, men brugerne bliver ikke slettet. ")Det kan ikke fortrydes.">

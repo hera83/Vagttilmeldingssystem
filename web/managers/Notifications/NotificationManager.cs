@@ -293,8 +293,10 @@ public class NotificationManager(
             return;
         }
 
-        var text = MailTemplates.Wrap(user.DisplayName, notification.Body);
-        var url = string.IsNullOrWhiteSpace(notification.Url) ? null : notification.Url;
+        // Administratorens egne mails (Indbakke, step 30) sendes, som de er skrevet: ingen hilsen og ingen knap.
+        var asWritten = NotificationKinds.IsWrittenByAdmin(notification.Kind);
+        var text = asWritten ? notification.Body : MailTemplates.Wrap(user.DisplayName, notification.Body);
+        var url = asWritten || string.IsNullOrWhiteSpace(notification.Url) ? null : notification.Url;
         try
         {
             await mailService.SendAsync(new SendMailRequestDto
@@ -303,7 +305,7 @@ public class NotificationManager(
                 ToName = user.DisplayName,
                 Subject = notification.Title,
                 TextBody = text,
-                HtmlBody = MailTemplates.ToHtml(notification.Title, text, url, NotificationKinds.ButtonText(notification.Kind))
+                HtmlBody = MailTemplates.ToHtml(notification.Title, text, url, asWritten ? string.Empty : NotificationKinds.ButtonText(notification.Kind))
             }, cancellationToken);
             await FinishAsync(notification, notificationRepository.MarkSentAsync(notification.Id, timeProvider.GetUtcNow().UtcDateTime, cancellationToken), cancellationToken);
         }
@@ -313,7 +315,7 @@ public class NotificationManager(
             logger.LogWarning("Mail for notification {NotificationId} ({Kind}) failed: {Error}", notification.Id, notification.Kind, ex.Message);
             var next = ex.StatusCode == System.Net.HttpStatusCode.BadRequest ? null : NextAttempt(notification, timeProvider.GetUtcNow().UtcDateTime);
             await notificationRepository.MarkAttemptFailedAsync(notification.Id, ex.Message, next, cancellationToken);
-            if (next is null && NotificationKinds.ContainsSecretLink(notification.Kind))
+            if (next is null && NotificationKinds.ClearContentWhenFinished(notification.Kind))
             {
                 await notificationRepository.ClearContentAsync(notification.Id, cancellationToken);
             }
@@ -332,11 +334,14 @@ public class NotificationManager(
         return assignment is null || assignment.StartUtc <= timeProvider.GetUtcNow().UtcDateTime;
     }
 
-    /// <summary>Afslutter en besked. Indeholder den et engangslink, tømmes teksten, så linket ikke ligger i databasen.</summary>
+    /// <summary>
+    /// Afslutter en besked. Indeholder den et engangslink, eller er det administratorens egen mail (step 30), tømmes teksten,
+    /// så den ikke ligger i databasen.
+    /// </summary>
     private async Task FinishAsync(NotificationDto notification, Task<bool> mark, CancellationToken cancellationToken)
     {
         await mark;
-        if (NotificationKinds.ContainsSecretLink(notification.Kind))
+        if (NotificationKinds.ClearContentWhenFinished(notification.Kind))
         {
             await notificationRepository.ClearContentAsync(notification.Id, cancellationToken);
         }

@@ -308,4 +308,47 @@
         root.addEventListener('change', update);
         update();
     });
+
+    // Skriv ny mail (step 30): kun feltet til det valgte (En person/En gruppe/Alle brugere) vises, og ved En gruppe og
+    // Alle brugere beder dialogen (data-confirm) om bekræftelse med antal modtagere. Uden JavaScript er alle felterne synlige.
+    document.querySelectorAll('[data-compose]').forEach(function (form) {
+        var radios = form.querySelectorAll('[data-compose-type]');
+        var blocks = form.querySelectorAll('[data-compose-for]');
+        var group = form.querySelector('select[name="GroupId"]');
+        var note = form.querySelector('[data-all-count]');
+        var allCount = note ? parseInt(note.getAttribute('data-all-count'), 10) || 0 : 0;
+
+        form.querySelectorAll('[data-compose-nojs]').forEach(function (hint) { hint.hidden = true; });
+
+        function users(n) { return n === 1 ? '1 bruger' : n + ' brugere'; }
+
+        function selectedType() {
+            var checked = Array.prototype.filter.call(radios, function (radio) { return radio.checked; })[0];
+            return checked ? checked.value : 'Person';
+        }
+
+        function update() {
+            var type = selectedType();
+            blocks.forEach(function (block) {
+                block.hidden = (block.getAttribute('data-compose-for') || '').split(' ').indexOf(type) === -1;
+            });
+
+            var message = '';
+            if (type === 'Group' && group && group.selectedIndex > 0) {
+                var option = group.options[group.selectedIndex];
+                var count = parseInt(option.getAttribute('data-count'), 10) || 0;
+                if (count > 0) {
+                    message = 'Mailen sendes til ' + users(count) + ' i gruppen ' + option.getAttribute('data-name') +
+                        '. Hver modtager får sin egen mail.';
+                }
+            } else if (type === 'All' && allCount > 0) {
+                message = 'Mailen sendes til alle ' + users(allCount) + ', også administratorer. Hver modtager får sin egen mail.';
+            }
+            // Ingen bekræftelse ved En person, eller når serveren alligevel afviser (ingen gruppe valgt, ingen modtagere).
+            if (message) { form.setAttribute('data-confirm', message); } else { form.removeAttribute('data-confirm'); }
+        }
+
+        form.addEventListener('change', update);
+        update();
+    });
 })();

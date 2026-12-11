@@ -11,6 +11,12 @@ public interface IMailService
     /// <summary>Sender én mail fra systemets postkasse (Mail:FromAddress).</summary>
     Task<SendMailResponseDto> SendAsync(SendMailRequestDto request, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gemmer en kopi i Sendt af en mail, der er sendt til mange modtagere (step 30). Sender intet. false, når kopien ikke gemmes:
+    /// Mail:PickupDirectory er sat, IMAP er ikke sat op, eller Mail:Imap:SaveSentCopy er slået fra.
+    /// </summary>
+    Task<bool> SaveToSentAsync(SaveToSentRequestDto request, CancellationToken cancellationToken = default);
+
     // Systemets postkasse via IMAP (webmailen, step 18).
 
     /// <summary>Er IMAP sat op (Mail:Imap:Host)?</summary>

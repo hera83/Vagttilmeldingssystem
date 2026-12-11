@@ -34,7 +34,22 @@
             }
         </dd>
         <dt>Til</dt>
-        <dd>@Model.ToText</dd>
+        <dd>
+            @Model.ToText
+            @if (Model.BccTexts.Count > 0)
+            {
+                @* Kopien af en mail til en gruppe eller alle brugere (step 30). Hver modtager fik sin egen mail. *@
+                <details class="mail-recipients">
+                    <summary>Vis modtagerne (@Model.BccTexts.Count)</summary>
+                    <ul>
+                        @foreach (var recipient in Model.BccTexts)
+                        {
+                            <li>@recipient</li>
+                        }
+                    </ul>
+                </details>
+            }
+        </dd>
         @if (!string.IsNullOrEmpty(Model.CcText))
         {
             <dt>Cc</dt>

@@ -19,6 +19,15 @@ public interface IMailboxManager
 
     Task<List<RecipientDto>> GetRecipientsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Formularen Skriv ny mail: aktive brugere, grupper med antal aktive medlemmer og antal aktive brugere (step 30).</summary>
+    Task<ComposeOptionsDto> GetComposeOptionsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mail til en gruppe eller alle aktive brugere (step 30): én mail pr. modtager i køen og én kopi med modtagerne i Sendt.
+    /// Uden mail-opsætning, gruppe eller modtagere lægges intet i køen.
+    /// </summary>
+    Task<SendManyResultDto> SendToManyAsync(ComposeManyDto dto, CancellationToken cancellationToken = default);
+
     Task<bool> MarkUnreadAsync(MailFolder folder, uint uid, CancellationToken cancellationToken = default);
 
     /// <summary>Flytter til Papirkurv, eller sletter helt, hvis mailen ligger i Papirkurv.</summary>
