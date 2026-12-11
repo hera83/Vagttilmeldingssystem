@@ -19,7 +19,7 @@ public class AssignmentManager(
 {
     public const int MaxCandidates = 50;
 
-    public async Task<AssignOverviewDto?> GetAssignOverviewAsync(Guid shiftId, string? search, CancellationToken cancellationToken = default)
+    public async Task<AssignOverviewDto?> GetAssignOverviewAsync(Guid shiftId, string? search, Guid? confirmUserId = null, CancellationToken cancellationToken = default)
     {
         var shift = await shiftRepository.GetByIdAsync(shiftId, cancellationToken);
         var item = shift is null ? null : await eventRepository.GetByIdAsync(shift.EventId, cancellationToken);
@@ -32,8 +32,18 @@ public class AssignmentManager(
         var assigned = assignees.Select(x => x.UserId).ToHashSet();
         var text = search?.Trim();
 
+        // Ingen overlappende vagter (step 28): hvem har allerede en anden vagt i samme tidsrum (alle begivenheder, også kladder)?
+        var busy = (await assignmentRepository.GetActiveOverlappingAsync(shift.StartUtc, shift.EndUtc, cancellationToken))
+            .Where(x => x.ShiftId != shiftId)
+            .GroupBy(x => x.UserId)
+            .ToDictionary(g => g.Key, g => g.First());
+
         // Få brugere (én klasse eller skole), så filtreringen sker i hukommelsen.
-        var candidates = (await userRepository.GetAllAsync(cancellationToken))
+        var users = await userRepository.GetAllAsync(cancellationToken);
+        var confirmUser = confirmUserId is { } id && busy.ContainsKey(id)
+            ? users.FirstOrDefault(u => u.Id == id && u.IsActive && !assigned.Contains(u.Id))
+            : null;
+        var candidates = users
             .Where(u => u.IsActive && !assigned.Contains(u.Id))
             .Where(u => string.IsNullOrEmpty(text)
                         || u.DisplayName.Contains(text, StringComparison.CurrentCultureIgnoreCase)
@@ -47,11 +57,14 @@ public class AssignmentManager(
             Shift = shift,
             Assignees = assignees,
             Candidates = candidates.Take(MaxCandidates).ToList(),
-            CandidateTotal = candidates.Count
+            CandidateTotal = candidates.Count,
+            Busy = busy,
+            ConfirmUser = confirmUser,
+            ConfirmOverlap = confirmUser is null ? null : busy[confirmUser.Id]
         };
     }
 
-    public async Task<AssignUserResult> AssignAsync(Guid shiftId, Guid userId, Guid assignedByUserId, CancellationToken cancellationToken = default)
+    public async Task<AssignUserResult> AssignAsync(Guid shiftId, Guid userId, Guid assignedByUserId, bool allowOverlap = false, CancellationToken cancellationToken = default)
     {
         var user = await userRepository.GetByIdAsync(userId, cancellationToken);
         if (user is null)
@@ -70,7 +83,8 @@ public class AssignmentManager(
             ShiftIds = [shiftId],
             Source = AssignmentSource.Admin,
             AssignedByUserId = assignedByUserId,
-            OnlyOpen = false
+            OnlyOpen = false,
+            AllowOverlap = allowOverlap
         }, cancellationToken);
 
         if (result.Succeeded)
@@ -83,6 +97,7 @@ public class AssignmentManager(
         {
             AssignFailureReason.AlreadyAssigned => AssignUserResult.AlreadyAssigned,
             AssignFailureReason.Full => AssignUserResult.Full,
+            AssignFailureReason.Overlap => AssignUserResult.Overlap,
             _ => AssignUserResult.ShiftNotFound
         };
     }

@@ -75,6 +75,7 @@ else
                         @foreach (var shift in Model.Shifts)
                         {
                             var inputId = $"shift-{shift.ShiftId:N}";
+                            var noteId = $"shift-note-{shift.ShiftId:N}";
                             <tr class="@(shift.Selected ? "is-selected" : "")">
                                 <td class="cell-check">
                                     @if (shift.IsMine)
@@ -83,8 +84,9 @@ else
                                     }
                                     else
                                     {
-                                        <input type="checkbox" id="@inputId" name="ShiftIds" value="@shift.ShiftId" checked="@shift.Selected" disabled="@shift.IsFull"
-                                               data-title="@shift.Title" data-when="@shift.DateText @shift.TimeText" />
+                                        <input type="checkbox" id="@inputId" name="ShiftIds" value="@shift.ShiftId" checked="@shift.Selected" disabled="@(!shift.CanSelect)"
+                                               data-locked="@(shift.CanSelect ? "false" : "true")" aria-describedby="@noteId"
+                                               data-title="@shift.Title" data-when="@shift.DateText @shift.TimeText" data-start="@shift.StartMs" data-end="@shift.EndMs" />
                                     }
                                 </td>
                                 <td class="cell-main">
@@ -95,6 +97,11 @@ else
                                     @if (!string.IsNullOrWhiteSpace(shift.Description))
                                     {
                                         <span class="muted small shift-description">@shift.Description</span>
+                                    }
+                                    @if (!shift.IsMine)
+                                    {
+                                        @* Samme tidsrum som en af brugerens vagter (serveren) eller en valgt vagt (signup.js), step 28. *@
+                                        <span class="missing-note shift-note" id="@noteId" data-overlap-note hidden="@(shift.OverlapText is null)"><icon name="clock" /><span data-overlap-text>@shift.OverlapText</span></span>
                                     }
                                 </td>
                                 <td data-label="Dato" class="nowrap">@shift.DateText</td>
@@ -108,6 +115,10 @@ else
                                     else if (shift.IsFull)
                                     {
                                         <span class="badge badge-neutral"><icon name="lock" />Fuld</span>
+                                    }
+                                    else if (shift.IsBusy)
+                                    {
+                                        <span class="badge badge-warning"><icon name="clock" />Samme tidsrum</span>
                                     }
                                     else
                                     {

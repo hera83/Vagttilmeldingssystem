@@ -25,6 +25,26 @@
     </div>
 }
 
+@if (Model.ConfirmUserId is { } confirmUserId)
+{
+    @* Ingen overlappende vagter (step 28): administratoren får en advarsel og kan tildele alligevel. *@
+    <div class="alert alert-warning" role="alert" data-overlap-confirm>
+        <icon name="alert-triangle" />
+        <div>
+            <p><strong>@Model.ConfirmUserName har allerede en vagt i samme tidsrum:</strong> @Model.ConfirmOverlapText.</p>
+            <p>Vil du alligevel sætte @Model.ConfirmUserName på @Model.ShiftTitle? Så står personen på to vagter på samme tid.</p>
+            <div class="form-actions">
+                <form asp-action="Assign" asp-route-id="@Model.ShiftId" asp-route-q="@Model.Search" method="post">
+                    <input type="hidden" name="userId" value="@confirmUserId" />
+                    <input type="hidden" name="allowOverlap" value="true" />
+                    <button type="submit" class="btn btn-primary"><icon name="check" />Tildel alligevel</button>
+                </form>
+                <a class="btn btn-ghost" asp-action="Assign" asp-route-id="@Model.ShiftId" asp-route-q="@Model.Search">Annuller</a>
+            </div>
+        </div>
+    </div>
+}
+
 <div class="grid grid-2">
     <section class="card" aria-labelledby="assignees-title" data-live-region="assignees" data-live-on="eventChanged" data-live-event-id="@Model.EventId">
         <div class="card-header">
@@ -92,6 +112,10 @@
                         <span class="person-main">
                             <strong>@person.DisplayName@(person.IsCurrentUser ? " (dig)" : "")</strong>
                             <span class="muted small">@person.UserName</span>
+                            @if (person.BusyText is not null)
+                            {
+                                <span class="missing-note shift-note"><icon name="clock" />@person.BusyText</span>
+                            }
                         </span>
                         <form asp-action="Assign" asp-route-id="@Model.ShiftId" asp-route-q="@Model.Search" method="post">
                             <input type="hidden" name="userId" value="@person.UserId" />

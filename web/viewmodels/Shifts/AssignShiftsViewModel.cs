@@ -17,4 +17,9 @@ public class AssignShiftsViewModel
     public List<AssigneeRowViewModel> Assignees { get; set; } = [];
     public List<CandidateRowViewModel> Candidates { get; set; } = [];
     public int CandidateTotal { get; set; }
+
+    /// <summary>Brugeren, der skal bekræftes med Tildel alligevel (har en anden vagt i samme tidsrum), ellers null.</summary>
+    public Guid? ConfirmUserId { get; set; }
+    public string ConfirmUserName { get; set; } = string.Empty;
+    public string ConfirmOverlapText { get; set; } = string.Empty;
 }

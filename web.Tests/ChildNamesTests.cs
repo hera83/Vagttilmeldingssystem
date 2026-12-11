@@ -331,9 +331,12 @@ public class ChildNamesTests : IClassFixture<WebAppFactory>
         return ev.Id;
     }
 
+    private int _shiftNo;
+
     private async Task AssignAsync(Guid eventId, Guid userId)
     {
-        var shift = await _factory.CreateShiftAsync(eventId, 5);
+        // Hver vagt på sin egen dag, så forælderen kan være på dem alle (ingen overlap, step 28).
+        var shift = await _factory.CreateShiftAsync(eventId, 5, DateTime.UtcNow.Date.AddDays(30 + ++_shiftNo).AddHours(15));
         var result = await _factory.WithServiceAsync<web.Managers.Assignments.Interfaces.IAssignmentManager, web.Managers.Assignments.Dtos.AssignUserResult>(
             m => m.AssignAsync(shift.Id, userId, userId));
         Assert.Equal(web.Managers.Assignments.Dtos.AssignUserResult.Success, result);

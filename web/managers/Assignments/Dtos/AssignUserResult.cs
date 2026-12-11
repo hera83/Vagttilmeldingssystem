@@ -7,5 +7,8 @@ public enum AssignUserResult
     UserNotFound,
     UserInactive,
     AlreadyAssigned,
-    Full
+    Full,
+
+    /// <summary>Brugeren har en anden aktiv vagt i samme tidsrum (step 28). Administratoren kan tildele alligevel.</summary>
+    Overlap
 }

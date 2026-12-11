@@ -4,8 +4,18 @@ namespace web.Repositories.Assignments.Interfaces;
 
 public interface IAssignmentRepository
 {
-    /// <summary>Bookingkernen: tildeler alle vagter i én transaktion, eller ingen. Kapaciteten kan aldrig overskrides.</summary>
+    /// <summary>
+    /// Bookingkernen: tildeler alle vagter i én transaktion, eller ingen. Kapaciteten kan aldrig overskrides, og en vagt,
+    /// der ligger i samme tidsrum som en af brugerens aktive vagter eller en anden af de valgte, afvises med
+    /// <see cref="AssignFailureReason.Overlap"/>, medmindre <see cref="CreateAssignmentsDto.AllowOverlap"/> er sat (step 28).
+    /// </summary>
     Task<AssignResultDto> CreateManyAsync(CreateAssignmentsDto dto, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Alle aktive tildelinger (alle brugere, også kladder), hvis vagt ligger i tidsrummet [startUtc, endUtc), sorteret efter start.
+    /// Vagter, der slutter, når tidsrummet starter, eller starter, når det slutter, er ikke med. Til administratorens "Optaget".
+    /// </summary>
+    Task<List<OverlapShiftDto>> GetActiveOverlappingAsync(DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default);
 
     /// <summary>Afmelder (soft cancel). null, hvis tildelingen ikke findes eller allerede er afmeldt.</summary>
     Task<AssignmentDto?> CancelAsync(Guid assignmentId, Guid cancelledByUserId, CancellationToken cancellationToken = default);

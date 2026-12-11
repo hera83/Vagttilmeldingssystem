@@ -26,7 +26,8 @@ public class EnrollmentManager(
     {
         var open = await shiftRepository.GetOpenAsync(DateTime.UtcNow, userId, cancellationToken);
         var taken = await assignmentRepository.GetActiveCountsAsync(open.Select(x => x.Id), cancellationToken);
-        var mine = (await assignmentRepository.GetActiveForUserAsync(userId, cancellationToken)).Select(x => x.ShiftId).ToHashSet();
+        var mine = await assignmentRepository.GetActiveForUserAsync(userId, cancellationToken);
+        var mineIds = mine.Select(x => x.ShiftId).ToHashSet();
 
         return new AvailableOverviewDto
         {
@@ -34,7 +35,11 @@ public class EnrollmentManager(
             {
                 Shift = x,
                 Taken = taken.GetValueOrDefault(x.Id),
-                IsMine = mine.Contains(x.Id)
+                IsMine = mineIds.Contains(x.Id),
+                // Ingen overlappende vagter (step 28): brugerens egne vagter i alle begivenheder, også tildelte kladder.
+                OverlapsWith = mineIds.Contains(x.Id)
+                    ? null
+                    : mine.FirstOrDefault(m => DateTimeExtensions.Overlaps(x.StartUtc, x.EndUtc, m.StartUtc, m.EndUtc))
             }).ToList(),
             ProfileComplete = await profileRepository.IsCompleteAsync(userId, cancellationToken)
         };
@@ -134,7 +139,7 @@ public class EnrollmentManager(
             ProfileComplete = available.ProfileComplete,
             NextShift = upcoming.FirstOrDefault(),
             UpcomingCount = upcoming.Count,
-            AvailableCount = available.Shifts.Count(x => !x.IsMine && x.Free > 0)
+            AvailableCount = available.Shifts.Count(x => x.CanSelect)
         };
     }
 }

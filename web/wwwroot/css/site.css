@@ -541,6 +541,9 @@ fieldset.audience > legend { font-weight: 700; margin-bottom: .5rem; padding: 0;
 .signup-table tr.is-selected { background: var(--primary-soft); }
 .signup-table label { display: flex; flex-direction: column; cursor: pointer; }
 .shift-description { display: block; max-width: 40ch; }
+.shift-note { display: flex; align-items: flex-start; margin-top: .3rem; font-size: .875rem; max-width: 46ch; }
+.shift-note .icon { flex: none; margin-top: .15em; }
+.shift-note[hidden] { display: none !important; }
 
 @media (max-width: 900px) {
     .signup-layout { grid-template-columns: minmax(0, 1fr); }
@@ -601,6 +604,8 @@ fieldset.audience > legend { font-weight: 700; margin-bottom: .5rem; padding: 0;
 .form-section-title { font-size: 1.1rem; margin: 1.5rem 0 .75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .form-section-title:first-of-type { margin-top: .5rem; padding-top: 0; border-top: none; }
 .alert .form-actions { margin-top: .6rem; }
+.alert p + p { margin-top: .35rem; }
+.alert form { margin: 0; }
 .registration-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
 .registration-panel-main { display: flex; gap: .85rem; align-items: flex-start; flex: 1 1 320px; min-width: 0; }
 .registration-panel h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: 1.1rem; margin: 0 0 .25rem; }

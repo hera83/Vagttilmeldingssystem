@@ -63,6 +63,13 @@ public static class DateTimeExtensions
         return end.Date > start.Date ? $"{text} (næste dag)" : text;
     }
 
+    /// <summary>
+    /// To tidsrum overlapper, når det ene starter, før det andet slutter, og omvendt. Tidsrum lige efter hinanden
+    /// (8–9 og 9–10) overlapper ikke (step 28).
+    /// </summary>
+    public static bool Overlaps(DateTime startA, DateTime endA, DateTime startB, DateTime endB) =>
+        startA < endB && startB < endA;
+
     /// <summary>Fx "I dag kl. 10:24", "I går kl. 16:47", "I morgen kl. 08:00" eller "fre. 14. mar. kl. 17:00" (med år, hvis det ikke er i år).</summary>
     public static string ToDanishRelativeText(this DateTime utc, DateTime nowUtc)
     {

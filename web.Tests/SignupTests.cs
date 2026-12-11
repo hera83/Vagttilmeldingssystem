@@ -44,9 +44,11 @@ public class SignupTests : IClassFixture<WebAppFactory>
     {
         var ev = await _factory.CreateEventAsync();
         var ids = new List<Guid>();
+        var day = DateTime.UtcNow.Date.AddDays(30);
         for (var i = 0; i < count; i++)
         {
-            ids.Add((await _factory.CreateShiftAsync(ev.Id, capacity, title: $"{prefix} {i + 1} {Guid.NewGuid():N}"[..20])).Id);
+            // Hver vagt i sit eget tidsrum, så de kan tages sammen (ingen overlap, step 28).
+            ids.Add((await _factory.CreateShiftAsync(ev.Id, capacity, day.AddHours(8 + 3 * i), $"{prefix} {i + 1} {Guid.NewGuid():N}"[..20])).Id);
         }
 
         await _factory.OpenShiftsAsync([.. ids]);

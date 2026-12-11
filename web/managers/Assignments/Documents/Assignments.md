@@ -8,10 +8,11 @@
 ## Metoder
 | Metode | Beskrivelse |
 |---|---|
-| `GetAssignOverviewAsync(Guid shiftId, string? search)` | Vagt, begivenhed, de aktive tildelinger og op til 50 aktive brugere, der ikke er på vagten, filtreret på navn/e-mail. `null`, hvis vagten ikke findes. |
-| `AssignAsync(Guid shiftId, Guid userId, Guid assignedByUserId)` | Tildeler via bookingkernen (`OnlyOpen = false`, `Source = Admin`). `Success`, `ShiftNotFound`, `UserNotFound`, `UserInactive`, `AlreadyAssigned` eller `Full`. |
+| `GetAssignOverviewAsync(Guid shiftId, string? search, Guid? confirmUserId)` | Vagt, begivenhed, de aktive tildelinger og op til 50 aktive brugere, der ikke er på vagten, filtreret på navn/e-mail. `Busy` = brugere med en anden aktiv vagt i samme tidsrum (alle begivenheder, også kladder, step 28). `ConfirmUser`/`ConfirmOverlap` = brugeren fra `confirmUserId`, hvis brugeren stadig er aktiv, ikke er på vagten og har en vagt i samme tidsrum. `null`, hvis vagten ikke findes. |
+| `AssignAsync(Guid shiftId, Guid userId, Guid assignedByUserId, bool allowOverlap)` | Tildeler via bookingkernen (`OnlyOpen = false`, `Source = Admin`, `AllowOverlap = allowOverlap`). `Success`, `ShiftNotFound`, `UserNotFound`, `UserInactive`, `AlreadyAssigned`, `Overlap` (brugeren har en anden vagt i samme tidsrum; siden spørger, om der skal tildeles alligevel, step 28) eller `Full`. |
 | `UnassignAsync(Guid shiftId, Guid assignmentId, Guid removedByUserId)` | Afmelder (soft cancel). `NotFound`, hvis tildelingen ikke hører til vagten eller allerede er fjernet. |
 
 ## Faldgruber
 - Admin-tildelinger tæller med i kapaciteten. Admin kan ikke overbooke.
+- Admin kan sætte en bruger på to vagter på samme tid, men kun bevidst med **Tildel alligevel** (`allowOverlap`). Brugeren selv kan aldrig.
 - Der findes bevidst ingen metode, hvor en bruger selv kan afmelde, bytte eller give en vagt videre (krav K16).

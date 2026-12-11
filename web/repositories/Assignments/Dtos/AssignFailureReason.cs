@@ -12,5 +12,11 @@ public enum AssignFailureReason
     AlreadyAssigned,
 
     /// <summary>Alle pladser er taget.</summary>
-    Full
+    Full,
+
+    /// <summary>
+    /// Vagten ligger i samme tidsrum som en af brugerens aktive vagter (i alle begivenheder, også tildelte kladder) eller som
+    /// en anden af de valgte vagter (step 28). Vagter lige efter hinanden overlapper ikke. Springes over med AllowOverlap.
+    /// </summary>
+    Overlap
 }

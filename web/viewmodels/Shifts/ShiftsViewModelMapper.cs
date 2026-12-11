@@ -3,6 +3,7 @@ using web.Data.Models;
 using web.Extensions;
 using web.Managers.Assignments.Dtos;
 using web.Managers.Planning.Dtos;
+using web.Repositories.Assignments.Dtos;
 using web.Repositories.Events.Dtos;
 using web.Repositories.Shifts.Dtos;
 
@@ -104,16 +105,26 @@ public static class ShiftsViewModelMapper
             UserId = x.Id,
             DisplayName = x.DisplayName,
             UserName = x.UserName,
-            IsCurrentUser = x.Id == currentUserId
+            IsCurrentUser = x.Id == currentUserId,
+            BusyText = overview.Busy.TryGetValue(x.Id, out var busy) ? $"Optaget: {OverlapText(busy)}" : null
         }).ToList(),
-        CandidateTotal = overview.CandidateTotal
+        CandidateTotal = overview.CandidateTotal,
+        // En fuld vagt kan ikke tildeles alligevel, så der er intet at bekræfte.
+        ConfirmUserId = overview.ConfirmUser is not null && overview.Assignees.Count < overview.Shift.Capacity ? overview.ConfirmUser.Id : null,
+        ConfirmUserName = overview.ConfirmUser?.DisplayName ?? string.Empty,
+        ConfirmOverlapText = overview.ConfirmOverlap is null ? string.Empty : OverlapText(overview.ConfirmOverlap)
     };
+
+    /// <summary>"Opstilling (Skolefest), lør. 12. dec. kl. 08:00–09:00".</summary>
+    private static string OverlapText(OverlapShiftDto shift) =>
+        $"{shift.Title} ({shift.EventName}), {shift.StartUtc.ToDanishDateText()} kl. {DateTimeExtensions.ToDanishTimeRangeText(shift.StartUtc, shift.EndUtc)}";
 
     public static string AssignErrorMessage(AssignUserResult result) => result switch
     {
         AssignUserResult.Full => "Vagten er fuld. Fjern en person, eller sæt antallet af pladser op under Ret.",
         AssignUserResult.AlreadyAssigned => "Brugeren er allerede på vagten.",
         AssignUserResult.UserInactive => "Brugeren er deaktiveret og kan ikke sættes på vagter.",
+        AssignUserResult.Overlap => "Brugeren har allerede en vagt i samme tidsrum.",
         _ => "Brugeren findes ikke."
     };
 

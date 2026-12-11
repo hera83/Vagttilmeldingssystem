@@ -19,7 +19,7 @@ public static class SignupViewModelMapper
                 DateText = DateTimeExtensions.ToDanishPeriodText(
                     DateOnly.FromDateTime(g.Min(x => x.Shift.StartUtc).ToDanishTime()),
                     DateOnly.FromDateTime(g.Max(x => x.Shift.StartUtc).ToDanishTime())),
-                FreeShiftCount = g.Count(x => !x.IsMine && x.Free > 0),
+                FreeShiftCount = g.Count(x => x.CanSelect),
                 IsSelected = g.Key == eventFilter
             })
             .ToList();
@@ -47,7 +47,10 @@ public static class SignupViewModelMapper
                     Free = x.Free,
                     Capacity = x.Shift.Capacity,
                     IsMine = x.IsMine,
-                    Selected = !x.IsMine && x.Free > 0 && selected.Contains(x.Shift.Id)
+                    Selected = x.CanSelect && selected.Contains(x.Shift.Id),
+                    OverlapText = x.OverlapsWith is null ? null : $"Samme tidsrum som din vagt {ShiftText(x.OverlapsWith.Title, x.OverlapsWith.EventName, x.OverlapsWith.StartUtc, x.OverlapsWith.EndUtc)}.",
+                    StartMs = ToUnixMilliseconds(x.Shift.StartUtc),
+                    EndMs = ToUnixMilliseconds(x.Shift.EndUtc)
                 })
                 .ToList()
         };
@@ -72,6 +75,8 @@ public static class SignupViewModelMapper
         yield return "Du er ikke tilmeldt nogen af vagterne, fordi mindst én af dem ikke kunne gennemføres. Tjek dit valg, og bekræft igen.";
 
         var known = fresh.Shifts.ToDictionary(x => x.Shift.Id);
+        var failedIds = result.Failures.Select(x => x.ShiftId).ToHashSet();
+        var reportedPairs = new HashSet<(Guid, Guid)>();
         var unknown = false;
         foreach (var failure in result.Failures)
         {
@@ -82,6 +87,25 @@ public static class SignupViewModelMapper
             }
 
             var name = $"{shift.Shift.Title} ({shift.Shift.StartUtc.ToDanishDateText()} {DateTimeExtensions.ToDanishTimeRangeText(shift.Shift.StartUtc, shift.Shift.EndUtc)})";
+            if (failure is { Reason: AssignFailureReason.Overlap, OverlapsWith: { } other })
+            {
+                // To af de valgte vagter i samme tidsrum: én besked pr. par. Ellers en af brugerens egne vagter,
+                // som brugeren selv kan se under Mine vagter (også tildelte kladder).
+                if (failedIds.Contains(other.ShiftId))
+                {
+                    var pair = failure.ShiftId.CompareTo(other.ShiftId) < 0 ? (failure.ShiftId, other.ShiftId) : (other.ShiftId, failure.ShiftId);
+                    if (reportedPairs.Add(pair))
+                    {
+                        yield return $"{shift.Shift.Title} og {other.Title} ligger i samme tidsrum ({shift.Shift.StartUtc.ToDanishDateText()}). Vælg kun én af dem.";
+                    }
+
+                    continue;
+                }
+
+                yield return $"{name} ligger i samme tidsrum som din vagt {ShiftText(other.Title, other.EventName, other.StartUtc, other.EndUtc)}. Du kan ikke være to steder på samme tid.";
+                continue;
+            }
+
             yield return failure.Reason switch
             {
                 AssignFailureReason.Full => $"{name} blev fuld, før din tilmelding blev gennemført.",
@@ -95,4 +119,11 @@ public static class SignupViewModelMapper
             yield return "En af de valgte vagter er ikke åben for tilmelding.";
         }
     }
+
+    /// <summary>"Opstilling (Skolefest), lør. 12. dec. kl. 08:00–09:00".</summary>
+    private static string ShiftText(string title, string eventName, DateTime startUtc, DateTime endUtc) =>
+        $"{title} ({eventName}), {startUtc.ToDanishDateText()} kl. {DateTimeExtensions.ToDanishTimeRangeText(startUtc, endUtc)}";
+
+    private static long ToUnixMilliseconds(DateTime utc) =>
+        new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
 }

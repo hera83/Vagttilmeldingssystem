@@ -16,4 +16,16 @@ public class AssignOverviewDto
     public List<UserDto> Candidates { get; set; } = [];
 
     public int CandidateTotal { get; set; }
+
+    /// <summary>Brugere med en anden aktiv vagt i samme tidsrum som vagten (step 28): bruger-id → den første af dem.</summary>
+    public Dictionary<Guid, OverlapShiftDto> Busy { get; set; } = [];
+
+    /// <summary>
+    /// Brugeren, administratoren netop forsøgte at tildele, men som har en vagt i samme tidsrum (siden spørger,
+    /// om der skal tildeles alligevel). Null, hvis der ikke er noget at bekræfte (længere).
+    /// </summary>
+    public UserDto? ConfirmUser { get; set; }
+
+    /// <summary>Den vagt, <see cref="ConfirmUser"/> allerede har i samme tidsrum.</summary>
+    public OverlapShiftDto? ConfirmOverlap { get; set; }
 }

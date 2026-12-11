@@ -63,9 +63,11 @@ public class AssignmentConcurrencyTests : IClassFixture<WebAppFactory>
     public async Task FlereVagter_EnErFuld_IngenTildeles()
     {
         var ev = await _factory.CreateEventAsync();
-        var a = await _factory.CreateShiftAsync(ev.Id, 2);
-        var full = await _factory.CreateShiftAsync(ev.Id, 1);
-        var c = await _factory.CreateShiftAsync(ev.Id, 2);
+        // Forskellige tidspunkter, så det kun er kapaciteten, der afgør (ingen overlap, step 28).
+        var day = DateTime.UtcNow.Date.AddDays(30);
+        var a = await _factory.CreateShiftAsync(ev.Id, 2, day.AddHours(8));
+        var full = await _factory.CreateShiftAsync(ev.Id, 1, day.AddHours(11));
+        var c = await _factory.CreateShiftAsync(ev.Id, 2, day.AddHours(14));
         var users = await _factory.CreateBulkUsersAsync(2);
         Assert.True((await AssignAsync(users[0], AssignmentSource.Admin, false, full.Id)).Succeeded);
 
@@ -83,9 +85,13 @@ public class AssignmentConcurrencyTests : IClassFixture<WebAppFactory>
     public async Task ParalleleMultivalgMedOverlap_OverbookerAldrig()
     {
         var ev = await _factory.CreateEventAsync();
+        // "Overlap" i testens navn er overlappende valg af vagter, ikke tidsrum: vagterne ligger på forskellige tidspunkter (step 28).
+        var day = DateTime.UtcNow.Date.AddDays(30);
         var shifts = new[]
         {
-            await _factory.CreateShiftAsync(ev.Id, 1), await _factory.CreateShiftAsync(ev.Id, 1), await _factory.CreateShiftAsync(ev.Id, 1)
+            await _factory.CreateShiftAsync(ev.Id, 1, day.AddHours(8)),
+            await _factory.CreateShiftAsync(ev.Id, 1, day.AddHours(11)),
+            await _factory.CreateShiftAsync(ev.Id, 1, day.AddHours(14))
         };
         var users = await _factory.CreateBulkUsersAsync(30);
 

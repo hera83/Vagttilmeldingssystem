@@ -126,9 +126,9 @@ public class ShiftsController(IPlanningManager planningManager, IAssignmentManag
     }
 
     [HttpGet]
-    public async Task<IActionResult> Assign(Guid id, string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> Assign(Guid id, string? q, Guid? confirmUserId, CancellationToken cancellationToken)
     {
-        var overview = await assignmentManager.GetAssignOverviewAsync(id, q, cancellationToken);
+        var overview = await assignmentManager.GetAssignOverviewAsync(id, q, confirmUserId, cancellationToken);
         if (overview is null)
         {
             return NotFound();
@@ -138,18 +138,21 @@ public class ShiftsController(IPlanningManager planningManager, IAssignmentManag
     }
 
     [HttpPost]
-    public async Task<IActionResult> Assign(Guid id, Guid userId, string? q, CancellationToken cancellationToken)
+    public async Task<IActionResult> Assign(Guid id, Guid userId, string? q, bool allowOverlap, CancellationToken cancellationToken)
     {
         if (UserPrincipalFactory.GetUserId(User) is not { } adminId)
         {
             return Challenge();
         }
 
-        var result = await assignmentManager.AssignAsync(id, userId, adminId, cancellationToken);
+        var result = await assignmentManager.AssignAsync(id, userId, adminId, allowOverlap, cancellationToken);
         switch (result)
         {
             case AssignUserResult.ShiftNotFound:
                 return NotFound();
+            case AssignUserResult.Overlap:
+                // Brugeren har en anden vagt i samme tidsrum: siden spørger, om der skal tildeles alligevel (step 28).
+                return RedirectToAction(nameof(Assign), new { id, q, confirmUserId = userId });
             case AssignUserResult.Success:
                 TempData["Success"] = "Brugeren er sat på vagten.";
                 break;

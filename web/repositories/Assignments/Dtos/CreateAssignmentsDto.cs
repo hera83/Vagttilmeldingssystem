@@ -15,4 +15,10 @@ public class CreateAssignmentsDto
     /// false: også kladder (administratorens forhåndstildeling).
     /// </summary>
     public bool OnlyOpen { get; set; }
+
+    /// <summary>
+    /// true: tildel, selv om brugeren har en anden vagt i samme tidsrum (administratorens "Tildel alligevel", step 28).
+    /// false (standard): vagter, der overlapper, afvises med <see cref="AssignFailureReason.Overlap"/>.
+    /// </summary>
+    public bool AllowOverlap { get; set; }
 }

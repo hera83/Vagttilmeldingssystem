@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using web.Data;
 using web.Data.Models;
+using web.Extensions;
 using web.Repositories.Assignments.Dtos;
 using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Assignments.Mappers;
@@ -28,7 +29,11 @@ public class AssignmentRepository(WebDbContext dbContext) : IAssignmentRepositor
                 from s in dbContext.Shifts
                 join e in dbContext.Events on s.EventId equals e.Id
                 where ids.Contains(s.Id)
-                select new { s.Id, s.EventId, s.Capacity, s.Status, s.StartUtc, EventArchived = e.IsArchived })
+                select new
+                {
+                    s.Id, s.EventId, s.Capacity, s.Status, s.StartUtc, s.EndUtc, s.Title,
+                    EventName = e.Name, EventArchived = e.IsArchived
+                })
             .ToListAsync(cancellationToken);
         var now = DateTime.UtcNow;
 
@@ -55,6 +60,8 @@ public class AssignmentRepository(WebDbContext dbContext) : IAssignmentRepositor
             .Select(a => a.ShiftId)
             .ToListAsync(cancellationToken)).ToHashSet();
 
+        var failures = new Dictionary<Guid, AssignFailureDto>();
+        var candidates = new List<OverlapShiftDto>();
         foreach (var id in ids)
         {
             var shift = shifts.FirstOrDefault(x => x.Id == id);
@@ -62,14 +69,46 @@ public class AssignmentRepository(WebDbContext dbContext) : IAssignmentRepositor
                 shift is null ? AssignFailureReason.NotFound
                 : dto.OnlyOpen && (shift.Status != ShiftStatus.Open || shift.EventArchived || shift.StartUtc <= now || !visibleEventIds.Contains(shift.EventId)) ? AssignFailureReason.NotOpen
                 : alreadyMine.Contains(id) ? AssignFailureReason.AlreadyAssigned
-                : activeCounts.GetValueOrDefault(id) >= shift.Capacity ? AssignFailureReason.Full
                 : null;
 
             if (reason is not null)
             {
-                result.Failures.Add(new AssignFailureDto { ShiftId = id, Reason = reason.Value });
+                failures[id] = new AssignFailureDto { ShiftId = id, Reason = reason.Value };
+            }
+            else
+            {
+                candidates.Add(new OverlapShiftDto
+                {
+                    UserId = dto.UserId,
+                    ShiftId = shift!.Id,
+                    Title = shift.Title,
+                    EventId = shift.EventId,
+                    EventName = shift.EventName,
+                    StartUtc = shift.StartUtc,
+                    EndUtc = shift.EndUtc
+                });
             }
         }
+
+        // Ingen overlappende vagter (step 28): mod brugerens aktive vagter i alle begivenheder og mellem de valgte.
+        // Kun vagter, der ellers kunne tildeles, så en kladdes id i en manipuleret POST aldrig nævnes som "den anden vagt".
+        var overlaps = dto.AllowOverlap || candidates.Count == 0
+            ? []
+            : await FindOverlapsAsync(dto.UserId, candidates, cancellationToken);
+
+        foreach (var candidate in candidates)
+        {
+            if (overlaps.TryGetValue(candidate.ShiftId, out var other))
+            {
+                failures[candidate.ShiftId] = new AssignFailureDto { ShiftId = candidate.ShiftId, Reason = AssignFailureReason.Overlap, OverlapsWith = other };
+            }
+            else if (activeCounts.GetValueOrDefault(candidate.ShiftId) >= shifts.First(x => x.Id == candidate.ShiftId).Capacity)
+            {
+                failures[candidate.ShiftId] = new AssignFailureDto { ShiftId = candidate.ShiftId, Reason = AssignFailureReason.Full };
+            }
+        }
+
+        result.Failures.AddRange(ids.Where(failures.ContainsKey).Select(id => failures[id]));
 
         if (result.Failures.Count > 0)
         {
@@ -96,6 +135,59 @@ public class AssignmentRepository(WebDbContext dbContext) : IAssignmentRepositor
         result.CreatedShiftIds = ids;
         return result;
     }
+
+    /// <summary>
+    /// For hver af de valgte vagter: den første aktive vagt hos brugeren (en anden end de valgte) eller den første anden
+    /// valgte vagt, der ligger i samme tidsrum. Køres i bookingkernens transaktion.
+    /// </summary>
+    private async Task<Dictionary<Guid, OverlapShiftDto>> FindOverlapsAsync(Guid userId, List<OverlapShiftDto> selected, CancellationToken cancellationToken)
+    {
+        var fromUtc = selected.Min(x => x.StartUtc);
+        var toUtc = selected.Max(x => x.EndUtc);
+        var selectedIds = selected.Select(x => x.ShiftId).ToList();
+        var existing = await ActiveShifts()
+            .Where(x => x.UserId == userId && x.StartUtc < toUtc && fromUtc < x.EndUtc && !selectedIds.Contains(x.ShiftId))
+            .OrderBy(x => x.StartUtc)
+            .ToListAsync(cancellationToken);
+
+        var result = new Dictionary<Guid, OverlapShiftDto>();
+        foreach (var shift in selected)
+        {
+            var other = existing.FirstOrDefault(x => DateTimeExtensions.Overlaps(shift.StartUtc, shift.EndUtc, x.StartUtc, x.EndUtc))
+                        ?? selected.Where(x => x.ShiftId != shift.ShiftId)
+                            .OrderBy(x => x.StartUtc)
+                            .FirstOrDefault(x => DateTimeExtensions.Overlaps(shift.StartUtc, shift.EndUtc, x.StartUtc, x.EndUtc));
+            if (other is not null)
+            {
+                result[shift.ShiftId] = other;
+            }
+        }
+
+        return result;
+    }
+
+    public Task<List<OverlapShiftDto>> GetActiveOverlappingAsync(DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default) =>
+        ActiveShifts()
+            .Where(x => x.StartUtc < endUtc && startUtc < x.EndUtc)
+            .OrderBy(x => x.StartUtc)
+            .ToListAsync(cancellationToken);
+
+    // Alle aktive tildelinger med vagtens tidsrum (også kladder, som brugeren er sat på). Grundlaget for overlap (step 28).
+    private IQueryable<OverlapShiftDto> ActiveShifts() =>
+        from a in dbContext.Assignments.AsNoTracking()
+        join s in dbContext.Shifts on a.ShiftId equals s.Id
+        join e in dbContext.Events on s.EventId equals e.Id
+        where a.IsActive
+        select new OverlapShiftDto
+        {
+            UserId = a.UserId,
+            ShiftId = s.Id,
+            Title = s.Title,
+            EventId = e.Id,
+            EventName = e.Name,
+            StartUtc = s.StartUtc,
+            EndUtc = s.EndUtc
+        };
 
     public async Task<AssignmentDto?> CancelAsync(Guid assignmentId, Guid cancelledByUserId, CancellationToken cancellationToken = default)
     {
