@@ -4,6 +4,7 @@
 //   data-install-button        knappen "Installér app", vises kun når browseren tilbyder installation (Android, Chrome/Edge)
 //   data-install-installed     vises, når siden kører som installeret app
 //   data-hide-when-installed   skjules, når siden kører som installeret app
+//   data-check-when-installed  afkrydsningsfelt, der sættes til i den installerede app ("Husk mig" på login-siden, step 31)
 //   data-platform="ios|android|desktop"  vejledningen for platformen; den aktuelle får klassen is-current
 //                              og dens data-platform-hint vises
 (function () {
@@ -89,6 +90,9 @@
     if (standalone) {
         show('[data-install-installed]', true);
         show('[data-hide-when-installed]', false);
+        // Appen er installeret på brugerens egen enhed: husk login som standard, så appen ikke beder om login hver gang.
+        // Serveren sætter kun attributten ved første visning af login-siden, så et fravalg bevares, hvis login fejler.
+        document.querySelectorAll('input[type="checkbox"][data-check-when-installed]').forEach(function (box) { box.checked = true; });
     }
 
     var current = document.querySelector('[data-platform="' + platform() + '"]');

@@ -26,4 +26,11 @@ public class LoginAccountViewModel
     /// <summary>Kun til visning: brugeren er lige oprettet og kommer fra Opret bruger. Så vises en henvisning til at installere appen.</summary>
     [BindNever]
     public bool JustRegistered { get; set; }
+
+    /// <summary>
+    /// Kun til visning: første visning af login-siden (GET). Så sætter pwa.js "Husk mig" til i den installerede app (step 31).
+    /// Ikke når siden vises igen efter en fejl, så brugerens eget valg bevares.
+    /// </summary>
+    [BindNever]
+    public bool PreselectRememberMeInApp { get; set; }
 }

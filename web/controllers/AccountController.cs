@@ -41,7 +41,8 @@ public class AccountController(
             ReturnUrl = returnUrl,
             UserName = registeredEmail ?? string.Empty,
             JustRegistered = registeredEmail is not null,
-            RegistrationOpen = await registrationManager.IsOpenAsync(cancellationToken)
+            RegistrationOpen = await registrationManager.IsOpenAsync(cancellationToken),
+            PreselectRememberMeInApp = true
         });
     }
 
@@ -66,8 +67,8 @@ public class AccountController(
             return View(model);
         }
 
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, UserPrincipalFactory.Create(user),
-            new AuthenticationProperties { IsPersistent = model.RememberMe });
+        // "Husk mig": 180 dage efter seneste brug, ellers en sessionscookie (step 31, LoginCookie).
+        await LoginCookie.SignInAsync(HttpContext, user, model.RememberMe);
 
         return Url.IsLocalUrl(model.ReturnUrl) ? LocalRedirect(model.ReturnUrl) : RedirectToAction(nameof(HomeController.Index), "Home");
     }
@@ -169,8 +170,8 @@ public class AccountController(
             return View(new ChangePasswordAccountViewModel());
         }
 
-        // Ny security stamp: log ind igen, så cookien stadig er gyldig.
-        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, UserPrincipalFactory.Create(user));
+        // Ny security stamp: log ind igen, så cookien stadig er gyldig, og behold "Husk mig" (step 31).
+        await LoginCookie.RenewAsync(HttpContext, user);
         TempData["Success"] = "Din adgangskode er ændret.";
         return RedirectToAction(nameof(HomeController.Index), "Home");
     }

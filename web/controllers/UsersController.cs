@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using web.Infrastructure.Authentication;
@@ -161,10 +159,11 @@ public class UsersController(
 
         await memberManager.SetGroupsAsync(id, model.ToSetUserGroupDtos(), cancellationToken);
 
-        // Ny e-mail på egen konto giver ny security stamp: log ind igen, så administratoren ikke bliver smidt ud.
+        // Ny e-mail på egen konto giver ny security stamp: log ind igen, så administratoren ikke bliver smidt ud,
+        // og behold "Husk mig" (step 31).
         if (isCurrentUser && result.UserNameChanged)
         {
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, UserPrincipalFactory.Create(updated));
+            await LoginCookie.RenewAsync(HttpContext, updated);
         }
 
         TempData["Success"] = result.UserNameChanged

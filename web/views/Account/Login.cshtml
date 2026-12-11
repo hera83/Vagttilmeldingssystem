@@ -58,7 +58,14 @@
             </div>
 
             <div class="login-options">
-                <label class="checkbox"><input asp-for="RememberMe" /> @Html.DisplayNameFor(m => m.RememberMe)</label>
+                @if (Model.PreselectRememberMeInApp)
+                {
+                    <label class="checkbox"><input asp-for="RememberMe" data-check-when-installed /> @Html.DisplayNameFor(m => m.RememberMe)</label>
+                }
+                else
+                {
+                    <label class="checkbox"><input asp-for="RememberMe" /> @Html.DisplayNameFor(m => m.RememberMe)</label>
+                }
                 <a asp-action="ForgotPassword">Glemt adgangskode?</a>
             </div>
 
