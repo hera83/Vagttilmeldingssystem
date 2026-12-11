@@ -7,6 +7,7 @@ using web.Managers.AccountRecovery.Dtos;
 using web.Managers.AccountRecovery.Interfaces;
 using web.Managers.Members.Dtos;
 using web.Managers.Members.Interfaces;
+using web.Managers.Registration.Interfaces;
 using web.Repositories.Users.Dtos;
 using web.Repositories.Users.Interfaces;
 using web.ViewModels.Groups;
@@ -16,13 +17,29 @@ using web.ViewModels.Users;
 namespace web.Controllers;
 
 [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
-public class UsersController(IUserRepository userRepository, IMemberManager memberManager, IAccountRecoveryManager accountRecoveryManager) : Controller
+public class UsersController(
+    IUserRepository userRepository,
+    IMemberManager memberManager,
+    IAccountRecoveryManager accountRecoveryManager,
+    IRegistrationManager registrationManager) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var members = await memberManager.GetMembersAsync(cancellationToken);
-        return View(members.ToIndexUsersViewModel(UserPrincipalFactory.GetUserId(User)));
+        var registration = await registrationManager.GetStatusAsync(cancellationToken);
+        return View(members.ToIndexUsersViewModel(UserPrincipalFactory.GetUserId(User), registration));
+    }
+
+    /// <summary>Åbner (<paramref name="open"/> = true) eller lukker for, at forældre selv kan oprette en bruger på login-siden (step 25).</summary>
+    [HttpPost]
+    public async Task<IActionResult> Registration(bool open, CancellationToken cancellationToken)
+    {
+        var status = await registrationManager.SetOpenAsync(open, cancellationToken);
+        TempData["Success"] = status.IsOpen
+            ? "Der er åbnet for, at forældre selv kan oprette en bruger på login-siden."
+            : "Der er lukket for oprettelse. Kun administratorer kan oprette brugere.";
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet]

@@ -6,6 +6,8 @@ using web.Data;
 using web.Data.Models;
 using web.Infrastructure.Mail;
 using web.Managers.Maintenance.Interfaces;
+using web.Managers.Registration.Dtos;
+using web.Managers.Registration.Interfaces;
 using web.Repositories.Assignments.Dtos;
 using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Groups.Dtos;
@@ -438,5 +440,20 @@ public class RateLimitTests : IClassFixture<RateLimitWebAppFactory>
         }
 
         Assert.Equal([HttpStatusCode.Redirect, HttpStatusCode.Redirect, HttpStatusCode.TooManyRequests], statuses);
+    }
+
+    [Fact]
+    public async Task OpretBruger_BegraenesOgsaa()
+    {
+        await _factory.WithServiceAsync<IRegistrationManager, RegistrationStatusDto>(m => m.SetOpenAsync(true));
+        using var browser = _factory.CreateBrowser();
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+        {
+            // Tom formular: valideringsfejl (200), indtil grænsen er nået.
+            statuses.Add((await browser.PostFormAsync("/Account/Register", "/Account/Register", ("Email", "x@test.local"))).StatusCode);
+        }
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], statuses);
     }
 }

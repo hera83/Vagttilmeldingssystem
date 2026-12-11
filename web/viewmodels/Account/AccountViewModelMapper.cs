@@ -1,4 +1,6 @@
 using web.Managers.AccountRecovery.Dtos;
+using web.Managers.Registration.Dtos;
+using web.ViewModels.Profile;
 
 namespace web.ViewModels.Account;
 
@@ -11,5 +13,13 @@ public static class AccountViewModelMapper
         PasswordLinkStatus.Expired => "Linket er udløbet.",
         PasswordLinkStatus.Used => "Linket er allerede brugt.",
         _ => "Linket er ugyldigt."
+    };
+
+    public static RegisterUserDto ToRegisterUserDto(this RegisterAccountViewModel model) => new()
+    {
+        UserName = model.Email.Trim(),
+        Password = model.Password,
+        Profile = model.ToSaveProfileDto(),
+        GroupIds = model.GroupIds
     };
 }

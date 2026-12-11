@@ -21,6 +21,19 @@
                 <p>Brug den e-mail, du er oprettet med.</p>
             </div>
         </div>
+        @if (Model.JustRegistered)
+        {
+            <div class="alert alert-info" role="status" data-hide-when-installed>
+                <icon name="smartphone" />
+                <div>
+                    <p><strong>Installér appen?</strong> Vil du have Vagttilmelding som app på din telefon, så installér den nu, før du logger ind. Ellers kan du logge ind med det samme herunder.</p>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-primary btn-sm" data-install-button hidden><icon name="download" />Installér app</button>
+                        <a class="btn btn-secondary btn-sm" asp-controller="Home" asp-action="Install"><icon name="smartphone" />Sådan installerer du appen</a>
+                    </div>
+                </div>
+            </div>
+        }
         <form asp-action="Login" method="post" novalidate>
             <div asp-validation-summary="ModelOnly"></div>
             <input asp-for="ReturnUrl" type="hidden" />
@@ -33,7 +46,14 @@
 
             <div class="field">
                 <label asp-for="Password"></label>
-                <input asp-for="Password" autocomplete="current-password" />
+                @if (Model.JustRegistered)
+                {
+                    <input asp-for="Password" autocomplete="current-password" autofocus />
+                }
+                else
+                {
+                    <input asp-for="Password" autocomplete="current-password" />
+                }
                 <span asp-validation-for="Password"></span>
             </div>
 
@@ -44,7 +64,18 @@
 
             <button type="submit" class="btn btn-primary btn-block"><icon name="user" />Log ind</button>
         </form>
-        <p class="muted small mt-1">Har du ikke en bruger? Kontakt klassens administrator, så bliver du oprettet. <a asp-controller="Home" asp-action="Privacy">Om dine data</a></p>
+        @if (Model.RegistrationOpen)
+        {
+            <div class="register-cta">
+                <p class="muted small">Har du ikke en bruger? Så kan du oprette dig selv.</p>
+                <a class="btn btn-secondary btn-block" asp-action="Register"><icon name="user-plus" />Opret bruger</a>
+            </div>
+            <p class="muted small mt-1"><a asp-controller="Home" asp-action="Privacy">Om dine data</a></p>
+        }
+        else
+        {
+            <p class="muted small mt-1">Har du ikke en bruger? Kontakt klassens administrator, så bliver du oprettet. <a asp-controller="Home" asp-action="Privacy">Om dine data</a></p>
+        }
     </div>
 </section>
 

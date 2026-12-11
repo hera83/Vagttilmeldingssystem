@@ -2,7 +2,7 @@
 
 Et webbaseret system til at fordele praktiske vagter blandt forældre i en skoleklasse eller institution, fx til en skolefest eller en arbejdslørdag. Det erstatter tråde på Aula, opslagstavler og regneark.
 
-- **Administratorer** opretter brugere (som kan samles i grupper, fx klasserne 6A og 9B), begivenheder og vagter, vælger om en begivenhed er til alle eller kun til udvalgte grupper og brugere, kan sætte forældre på vagter i det skjulte og åbner for tilmelding, når planen er klar. Dashboardet viser pladser, aktivitet og påmindelser, og deltagerlisten kan hentes til Excel.
+- **Administratorer** opretter brugere (som kan samles i grupper, fx klasserne 6A og 9B) eller åbner for, at forældrene selv opretter sig på login-siden, begivenheder og vagter, vælger om en begivenhed er til alle eller kun til udvalgte grupper og brugere, kan sætte forældre på vagter i det skjulte og åbner for tilmelding, når planen er klar. Dashboardet viser pladser, aktivitet og påmindelser, og deltagerlisten kan hentes til Excel.
 - **Forældre** logger ind, udfylder deres profil og vælger, hvilke grupper de hører til (mindst én), vælger ledige vagter (flere ad gangen) og ser deres egne vagter under **Mine vagter**. Pladserne fordeles efter først-til-mølle, og en vagt kan aldrig blive overbooket.
 - **Beskeder:** invitation og glemt adgangskode på e-mail, bekræftelse ved tilmelding, push-besked ved åbning for tilmelding og påmindelser 48 og 24 timer før vagten.
 - **Indbakke:** administratorer læser og besvarer forældrenes svar i systemets postkasse direkte i systemet.
@@ -146,6 +146,7 @@ Standardværdierne passer til de fleste og kan blive stående.
 | `RateLimiting__LoginPermitLimit` / `LoginWindowSeconds` | Login-forsøg pr. IP-adresse. | 10 pr. 300 sek. |
 | `RateLimiting__PasswordPermitLimit` / `PasswordWindowSeconds` | **Glemt adgangskode** og links til ny adgangskode pr. IP-adresse. | 5 pr. 900 sek. |
 | `RateLimiting__EnrollPermitLimit` / `EnrollWindowSeconds` | Tilmeldinger pr. bruger. | 20 pr. 60 sek. |
+| `RateLimiting__RegisterPermitLimit` / `RegisterWindowSeconds` | **Opret bruger** på login-siden pr. IP-adresse (kun når en administrator har åbnet for det). | 50 pr. 600 sek. |
 | `DataRetention__NotificationDays` | Antal dage, sendte og opgivne beskeder gemmes. | `90` |
 
 ### Eksempel på en udfyldt .env
@@ -192,6 +193,8 @@ RateLimiting__PasswordPermitLimit=5
 RateLimiting__PasswordWindowSeconds=900
 RateLimiting__EnrollPermitLimit=20
 RateLimiting__EnrollWindowSeconds=60
+RateLimiting__RegisterPermitLimit=50
+RateLimiting__RegisterWindowSeconds=600
 
 DataRetention__NotificationDays=90
 ```

@@ -9,23 +9,40 @@ using web.Infrastructure.Security;
 using web.Managers.AccountRecovery.Dtos;
 using web.Managers.AccountRecovery.Interfaces;
 using web.Managers.Notifications.Interfaces;
+using web.Managers.Registration.Dtos;
+using web.Managers.Registration.Interfaces;
 using web.Repositories.Users.Interfaces;
 using web.ViewModels.Account;
+using web.ViewModels.Profile;
 
 namespace web.Controllers;
 
-public class AccountController(IUserRepository userRepository, IAccountRecoveryManager accountRecoveryManager, INotificationManager notificationManager) : Controller
+public class AccountController(
+    IUserRepository userRepository,
+    IAccountRecoveryManager accountRecoveryManager,
+    INotificationManager notificationManager,
+    IRegistrationManager registrationManager) : Controller
 {
+    /// <summary>TempData-nøgle til e-mailen fra Opret bruger, så login-siden kan udfylde den (ikke i URL'en, så den ikke ender i logs).</summary>
+    private const string RegisteredEmailKey = "RegisteredEmail";
+
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Login(string? returnUrl = null)
+    public async Task<IActionResult> Login(string? returnUrl, CancellationToken cancellationToken)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToAction(nameof(HomeController.Index), "Home");
         }
 
-        return View(new LoginAccountViewModel { ReturnUrl = returnUrl });
+        var registeredEmail = TempData[RegisteredEmailKey] as string;
+        return View(new LoginAccountViewModel
+        {
+            ReturnUrl = returnUrl,
+            UserName = registeredEmail ?? string.Empty,
+            JustRegistered = registeredEmail is not null,
+            RegistrationOpen = await registrationManager.IsOpenAsync(cancellationToken)
+        });
     }
 
     [HttpPost]
@@ -36,6 +53,7 @@ public class AccountController(IUserRepository userRepository, IAccountRecoveryM
         if (!ModelState.IsValid)
         {
             model.Password = string.Empty;
+            model.RegistrationOpen = await registrationManager.IsOpenAsync(cancellationToken);
             return View(model);
         }
 
@@ -44,6 +62,7 @@ public class AccountController(IUserRepository userRepository, IAccountRecoveryM
         {
             ModelState.AddModelError(string.Empty, "Forkert brugernavn eller adgangskode.");
             model.Password = string.Empty;
+            model.RegistrationOpen = await registrationManager.IsOpenAsync(cancellationToken);
             return View(model);
         }
 
@@ -69,6 +88,67 @@ public class AccountController(IUserRepository userRepository, IAccountRecoveryM
     [HttpGet]
     [AllowAnonymous]
     public IActionResult AccessDenied() => View();
+
+    // Opret bruger (step 25): anonym, men kun når en administrator har åbnet for det under Brugere.
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Register(CancellationToken cancellationToken)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction(nameof(HomeController.Index), "Home");
+        }
+
+        if (!await registrationManager.IsOpenAsync(cancellationToken))
+        {
+            return View("RegisterClosed");
+        }
+
+        var model = new RegisterAccountViewModel();
+        model.FillOptions(await registrationManager.GetGroupOptionsAsync(cancellationToken));
+        return View(model);
+    }
+
+    [HttpPost]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.Register)]
+    public async Task<IActionResult> Register(RegisterAccountViewModel model, CancellationToken cancellationToken)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction(nameof(HomeController.Index), "Home");
+        }
+
+        if (!await registrationManager.IsOpenAsync(cancellationToken))
+        {
+            return View("RegisterClosed");
+        }
+
+        if (ModelState.IsValid)
+        {
+            var result = await registrationManager.RegisterAsync(model.ToRegisterUserDto(), cancellationToken);
+            switch (result.Status)
+            {
+                case RegisterStatus.Success:
+                    TempData[RegisteredEmailKey] = result.User!.UserName;
+                    TempData["Success"] = "Din bruger er oprettet. Log ind med din e-mail og adgangskode.";
+                    return RedirectToAction(nameof(Login));
+                case RegisterStatus.Closed:
+                    return View("RegisterClosed");
+                case RegisterStatus.UserNameTaken:
+                    ModelState.AddModelError(nameof(model.Email), "Der findes allerede en bruger med denne e-mail. Log ind, eller brug Glemt adgangskode.");
+                    break;
+                default:
+                    ModelState.AddModelError(nameof(model.GroupIds), "De valgte grupper findes ikke længere. Vælg mindst én gruppe.");
+                    break;
+            }
+        }
+
+        model.Password = model.ConfirmPassword = string.Empty;
+        model.FillOptions(await registrationManager.GetGroupOptionsAsync(cancellationToken));
+        return View(model);
+    }
 
     [HttpGet]
     public IActionResult ChangePassword() => View(new ChangePasswordAccountViewModel());

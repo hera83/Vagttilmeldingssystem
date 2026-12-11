@@ -17,6 +17,7 @@ public class WebDbContext(DbContextOptions<WebDbContext> options) : DbContext(op
     public DbSet<GroupMember> GroupMembers => Set<GroupMember>();
     public DbSet<EventGroup> EventGroups => Set<EventGroup>();
     public DbSet<EventUser> EventUsers => Set<EventUser>();
+    public DbSet<Setting> Settings => Set<Setting>();
 
     /// <summary>
     /// Begivenheder, som brugeren må se: dem til alle, og dem hvor brugeren er valgt som enkeltperson

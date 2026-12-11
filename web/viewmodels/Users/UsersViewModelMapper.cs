@@ -3,13 +3,15 @@ using web.Managers.AccountRecovery.Dtos;
 using web.Managers.Members.Dtos;
 using web.Repositories.Groups.Dtos;
 using web.Repositories.Users.Dtos;
+using web.Managers.Registration.Dtos;
 
 namespace web.ViewModels.Users;
 
 public static class UsersViewModelMapper
 {
-    public static IndexUsersViewModel ToIndexUsersViewModel(this List<MemberDto> members, Guid? currentUserId) => new()
+    public static IndexUsersViewModel ToIndexUsersViewModel(this List<MemberDto> members, Guid? currentUserId, RegistrationStatusDto registration) => new()
     {
+        Registration = registration.ToRegistrationPanelViewModel(),
         Users = members.Select(x => new UserListItemViewModel
         {
             Id = x.User.Id,
@@ -82,5 +84,12 @@ public static class UsersViewModelMapper
         UserName = model.UserName.Trim(),
         DisplayName = model.DisplayName.Trim(),
         IsAdmin = model.IsAdmin
+    };
+
+    public static RegistrationPanelViewModel ToRegistrationPanelViewModel(this RegistrationStatusDto status) => new()
+    {
+        IsOpen = status.IsOpen,
+        ChangedAtText = status.ChangedAt?.ToDanishShortDateTimeText(),
+        NoGroups = status.GroupCount == 0
     };
 }

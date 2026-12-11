@@ -71,6 +71,10 @@ using web.Services.Mail;
 using web.Services.Mail.Interfaces;
 using web.Services.Push;
 using web.Services.Push.Interfaces;
+using web.Managers.Registration;
+using web.Managers.Registration.Interfaces;
+using web.Repositories.Settings;
+using web.Repositories.Settings.Interfaces;
 
 // Formularer fra <input type="date|time|number"> sender altid invariant format (2026-05-16, 17:00), uanset serverens sprog.
 // Al visning bruger DateTimeExtensions.Danish eksplicit (projektets afvigelse, se web/.claude/CLAUDE.md).
@@ -201,13 +205,15 @@ builder.Services.AddScoped<UserCookieEvents>();
 builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = cookieSecurePolicy);
 builder.Services.Configure<CookieTempDataProviderOptions>(options => options.Cookie.SecurePolicy = cookieSecurePolicy);
 
-// Rate limiting (step 15): login, links til adgangskode og tilmelding. Grænser i RateLimiting:* (se RateLimitPolicies).
+// Rate limiting (step 15): login, links til adgangskode, tilmelding og selvoprettelse (step 25). Grænser i RateLimiting:* (se RateLimitPolicies).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy(RateLimitPolicies.Login, context => RateLimitPolicies.For(context, builder.Configuration, RateLimitPolicies.Login, 10, 300));
     options.AddPolicy(RateLimitPolicies.PasswordLinks, context => RateLimitPolicies.For(context, builder.Configuration, RateLimitPolicies.PasswordLinks, 5, 900));
     options.AddPolicy(RateLimitPolicies.Enroll, context => RateLimitPolicies.For(context, builder.Configuration, RateLimitPolicies.Enroll, 20, 60));
+    // Høj grænse: mange forældre kan oprette sig fra samme net på én gang (fx skolens wifi til et forældremøde).
+    options.AddPolicy(RateLimitPolicies.Register, context => RateLimitPolicies.For(context, builder.Configuration, RateLimitPolicies.Register, 50, 600));
 });
 
 builder.Services.AddAuthorization(options =>
@@ -232,6 +238,7 @@ builder.Services.AddScoped<IPushSubscriptionRepository, PushSubscriptionReposito
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IPasswordTokenRepository, PasswordTokenRepository>();
 builder.Services.AddScoped<IGroupRepository, GroupRepository>();
+builder.Services.AddScoped<ISettingRepository, SettingRepository>();
 
 // Managers
 builder.Services.AddScoped<IMemberManager, MemberManager>();
@@ -245,6 +252,7 @@ builder.Services.AddScoped<IDashboardManager, DashboardManager>();
 builder.Services.AddScoped<IMailboxManager, MailboxManager>();
 builder.Services.AddScoped<IMaintenanceManager, MaintenanceManager>();
 builder.Services.AddScoped<IGroupManager, GroupManager>();
+builder.Services.AddScoped<IRegistrationManager, RegistrationManager>();
 
 // Eksterne services
 // Push (light pattern med biblioteket Lib.Net.Http.WebPush). Adressen er abonnementets, så klienten har ingen BaseAddress.

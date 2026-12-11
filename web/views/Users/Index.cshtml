@@ -5,7 +5,7 @@
 <div class="page-header">
     <div>
         <h1>Brugere</h1>
-        <p>Forældre og administratorer, der kan logge ind. Kun administratorer kan oprette brugere.</p>
+        <p>Forældre og administratorer, der kan logge ind. @(Model.Registration.IsOpen ? "Forældre kan også selv oprette en bruger på login-siden." : "Kun administratorer kan oprette brugere.")</p>
     </div>
     <div class="page-actions">
         <a class="btn btn-primary" asp-action="Create"><icon name="user-plus" />Opret bruger</a>
@@ -13,6 +13,48 @@
 </div>
 
 <partial name="_UsersTabsPartial" model="@("users")" />
+
+<section class="card registration-panel" aria-labelledby="registration-title">
+    <div class="registration-panel-main">
+        <span class="card-icon"><icon name="user-plus" /></span>
+        <div>
+            <h2 id="registration-title">Opret bruger på login-siden
+                @if (Model.Registration.IsOpen)
+                {
+                    <span class="badge badge-success"><icon name="check" />Åben</span>
+                }
+                else
+                {
+                    <span class="badge badge-neutral"><icon name="lock" />Lukket</span>
+                }
+            </h2>
+            @if (Model.Registration.IsOpen)
+            {
+                <p class="muted small">Forældre kan selv oprette en bruger med knappen <strong>Opret bruger</strong> på login-siden. Luk igen, når alle har oprettet sig.@if (Model.Registration.ChangedAtText is not null){<text> Åbnet @Model.Registration.ChangedAtText.</text>}</p>
+            }
+            else
+            {
+                <p class="muted small">Kun administratorer kan oprette brugere. Åbn, når forældrene selv skal oprette sig, fx når en ny klasse starter.@if (Model.Registration.ChangedAtText is not null){<text> Lukket @Model.Registration.ChangedAtText.</text>}</p>
+            }
+            @if (Model.Registration.NoGroups)
+            {
+                <p class="registration-warning small"><icon name="alert-triangle" />Der er ingen grupper endnu, så ingen kan oprette sig. Opret grupperne først på fanen <a asp-controller="Groups" asp-action="Index">Grupper</a>.</p>
+            }
+        </div>
+    </div>
+    @if (Model.Registration.IsOpen)
+    {
+        <form asp-action="Registration" asp-route-open="false" method="post" data-confirm-title="Luk for oprettelse" data-confirm="Luk for oprettelse? Knappen Opret bruger forsvinder fra login-siden, og kun administratorer kan oprette brugere.">
+            <button type="submit" class="btn btn-secondary"><icon name="lock" />Luk for oprettelse</button>
+        </form>
+    }
+    else
+    {
+        <form asp-action="Registration" asp-route-open="true" method="post" data-confirm-title="Åbn for oprettelse" data-confirm="Åbn for oprettelse? Alle, der kan åbne login-siden, kan så oprette en bruger, indtil du lukker igen.">
+            <button type="submit" class="btn btn-primary"><icon name="user-plus" />Åbn for oprettelse</button>
+        </form>
+    }
+</section>
 
 @if (Model.Users.Count == 0)
 {

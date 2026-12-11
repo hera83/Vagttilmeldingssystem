@@ -1,0 +1,48 @@
+@model web.ViewModels.Account.RegisterAccountViewModel
+@{
+    ViewData["Title"] = "Opret bruger";
+}
+<a class="back-link" asp-action="Login"><icon name="arrow-left" />Til log ind</a>
+<div class="card form">
+    <div class="card-header">
+        <span class="card-icon"><icon name="user-plus" /></span>
+        <div>
+            <h1>Opret bruger</h1>
+            <p>Udfyld dine oplysninger, og vælg en adgangskode. Felter med * skal udfyldes. Kun du og administratorerne kan se oplysningerne.</p>
+        </div>
+    </div>
+
+    <form asp-action="Register" method="post" novalidate>
+        <div asp-validation-summary="ModelOnly"></div>
+
+        <h2 class="form-section-title">Log ind</h2>
+        <div class="field">
+            <label asp-for="Email" class="required"></label>
+            <input asp-for="Email" type="email" autocomplete="username" aria-describedby="email-help" />
+            <span class="help" id="email-help">Din e-mail er også dit brugernavn, når du logger ind.</span>
+            <span asp-validation-for="Email"></span>
+        </div>
+        <div class="form-row">
+            <div class="field">
+                <label asp-for="Password" class="required"></label>
+                <input asp-for="Password" autocomplete="new-password" aria-describedby="password-help" />
+                <span class="help" id="password-help">Mindst @web.Infrastructure.Authentication.PasswordRules.MinimumLength tegn.</span>
+                <span asp-validation-for="Password"></span>
+            </div>
+            <div class="field">
+                <label asp-for="ConfirmPassword" class="required"></label>
+                <input asp-for="ConfirmPassword" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword"></span>
+            </div>
+        </div>
+
+        <h2 class="form-section-title">Din profil</h2>
+        <partial name="_ProfileFieldsPartial" model="Model" />
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary"><icon name="user-plus" />Opret bruger</button>
+            <a class="btn btn-secondary" asp-action="Login">Annullér</a>
+        </div>
+    </form>
+    <p class="muted small mt-1">Når du har oprettet dig, kommer du tilbage til login-siden. Der kan du installere appen på din telefon eller logge ind med det samme. <a asp-controller="Home" asp-action="Privacy">Om dine data</a></p>
+</div>

@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Opret bruger";
+}
+<a class="back-link" asp-action="Login"><icon name="arrow-left" />Til log ind</a>
+<div class="card form narrow">
+    <div class="card-header">
+        <span class="card-icon"><icon name="lock" /></span>
+        <div>
+            <h1>Det er ikke muligt at oprette en bruger lige nu</h1>
+            <p>Administratoren har lukket for, at man selv kan oprette en bruger. Kontakt klassens administrator, så bliver du oprettet.</p>
+        </div>
+    </div>
+    <a class="btn btn-primary btn-block" asp-action="Login"><icon name="user" />Til log ind</a>
+</div>
