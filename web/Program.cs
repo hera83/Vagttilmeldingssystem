@@ -183,7 +183,7 @@ AppLinks.ParseDomain(builder.Configuration[AppLinks.DomainKey]);
 const CookieSecurePolicy cookieSecurePolicy = CookieSecurePolicy.SameAsRequest;
 
 // Authentication (authentication.md): cookie-login
-// Levetid (step 31): 8 timer uden brug uden "Husk mig". Med "Husk mig" 180 dage efter seneste brug (LoginCookie, UserCookieEvents).
+// Levetid (step 31 og 32): 8 timer uden brug uden "Husk mig". Med "Husk mig" 400 dage efter seneste brug (LoginCookie, UserCookieEvents).
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, options =>
     {

@@ -46,13 +46,13 @@ public class UserCookieEvents(IUserRepository userRepository) : CookieAuthentica
 
     // Ved fornyelse beholder handleren cookiens levetid (ExpiresUtc - IssuedUtc) og regner den fra nu.
     // Med "Husk mig" fornyes cookien, når den er et døgn gammel (standarden venter til halvdelen af levetiden er gået),
-    // så de 180 dage regnes fra seneste brug. Uden "Husk mig" gælder standarden: fornyes efter 4 af de 8 timer.
+    // så de 400 dage regnes fra seneste brug. Uden "Husk mig" gælder standarden: fornyes efter 4 af de 8 timer.
     public override Task CheckSlidingExpiration(CookieSlidingExpirationContext context)
     {
         var properties = context.Properties;
         if (properties.IsPersistent && properties.IssuedUtc is { } issuedUtc)
         {
-            // Cookies fra før step 31 (8 timer) eller med en anden levetid får den nuværende ved næste brug.
+            // Cookies fra før step 31 (8 timer), fra step 31 (180 dage) eller med en anden levetid får den nuværende ved næste brug.
             var expiresUtc = issuedUtc.Add(LoginCookie.RememberMeDuration);
             if (properties.ExpiresUtc != expiresUtc)
             {

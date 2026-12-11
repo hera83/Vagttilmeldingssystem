@@ -12,7 +12,8 @@ using web.Tests.Infrastructure;
 namespace web.Tests;
 
 /// <summary>
-/// "Husk mig" (step 31): med "Husk mig" holder login-cookien 180 dage efter seneste brug, også når appen eller browseren lukkes.
+/// "Husk mig" (step 31 og 32): med "Husk mig" holder login-cookien 400 dage (browsernes maksimum) efter seneste brug, også når
+/// appen eller browseren lukkes, så brugeren i praksis er logget ind, indtil der logges ud.
 /// Uden "Husk mig" er den en sessionscookie, der udløber efter 8 timer uden brug. Uret styres med <see cref="ClockWebAppFactory"/>.
 /// Testene i klassen deler uret og kører efter hinanden; hver test logger ind på det aktuelle tidspunkt og regner derfra.
 /// </summary>
@@ -29,14 +30,15 @@ public partial class RememberMeTests : IClassFixture<ClockWebAppFactory>
     private static partial Regex ExpiresRegex();
 
     [Fact]
-    public async Task HuskMig_GiverCookie_DerHolderI180Dage()
+    public async Task HuskMig_GiverCookie_DerHolderI400Dage()
     {
         var email = await CreateUserAsync();
 
         var (browser, login) = await LoginAsync(email, rememberMe: true);
         using var _ = browser;
 
-        AssertExpiresIn(login, TimeSpan.FromDays(180));
+        Assert.Equal(TimeSpan.FromDays(400), LoginCookie.RememberMeDuration);
+        AssertExpiresIn(login, LoginCookie.RememberMeDuration);
         Assert.Contains("httponly", AuthCookie(login)!, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -60,7 +62,7 @@ public partial class RememberMeTests : IClassFixture<ClockWebAppFactory>
     }
 
     [Fact]
-    public async Task HuskMig_FornyesVedBrug_OgHolder180DageFraSenesteBrug()
+    public async Task HuskMig_FornyesVedBrug_OgHolder400DageFraSenesteBrug()
     {
         var email = await CreateUserAsync();
         var (browser, _) = await LoginAsync(email, rememberMe: true);
@@ -71,21 +73,37 @@ public partial class RememberMeTests : IClassFixture<ClockWebAppFactory>
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Null(AuthCookie(first));
 
-        // Efter et døgn fornyes den, så de 180 dage regnes fra nu.
+        // Efter et døgn fornyes den, så de 400 dage regnes fra nu.
         _factory.Clock.Advance(TimeSpan.FromDays(2));
         var renewed = await browser.GetAsync("/MyShifts");
         Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
-        AssertExpiresIn(renewed, TimeSpan.FromDays(180));
+        AssertExpiresIn(renewed, LoginCookie.RememberMeDuration);
 
-        // 179 dage uden brug: stadig logget ind (181 dage efter login), og cookien fornyes igen.
-        _factory.Clock.Advance(TimeSpan.FromDays(179));
+        // 399 dage uden brug: stadig logget ind (401 dage efter login), og cookien fornyes igen.
+        _factory.Clock.Advance(TimeSpan.FromDays(399));
         var later = await browser.GetAsync("/MyShifts");
         Assert.Equal(HttpStatusCode.OK, later.StatusCode);
-        AssertExpiresIn(later, TimeSpan.FromDays(180));
+        AssertExpiresIn(later, LoginCookie.RememberMeDuration);
 
-        // Mere end 180 dage uden brug: logget ud.
-        _factory.Clock.Advance(TimeSpan.FromDays(181));
+        // Mere end 400 dage uden brug: logget ud (browseren ville også have slettet cookien).
+        _factory.Clock.Advance(TimeSpan.FromDays(401));
         await AssertLoggedOutAsync(browser);
+    }
+
+    [Fact]
+    public async Task HuskMig_BrugtEnGangOmAaret_ErStadigLoggetIndEfterTreAar()
+    {
+        var email = await CreateUserAsync();
+        var (browser, _) = await LoginAsync(email, rememberMe: true);
+        using var __ = browser;
+
+        for (var year = 1; year <= 3; year++)
+        {
+            _factory.Clock.Advance(TimeSpan.FromDays(365));
+            var response = await browser.GetAsync("/MyShifts");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            AssertExpiresIn(response, LoginCookie.RememberMeDuration);
+        }
     }
 
     [Fact]
@@ -116,7 +134,7 @@ public partial class RememberMeTests : IClassFixture<ClockWebAppFactory>
 
         if (rememberMe)
         {
-            AssertExpiresIn(response, TimeSpan.FromDays(180));
+            AssertExpiresIn(response, LoginCookie.RememberMeDuration);
             _factory.Clock.Advance(TimeSpan.FromDays(30));
             Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/MyShifts")).StatusCode);
         }
@@ -140,24 +158,27 @@ public partial class RememberMeTests : IClassFixture<ClockWebAppFactory>
             ("UserName", newEmail), ("DisplayName", "Husk Admin"), ("IsAdmin", "true"), ("IsActive", "true"));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
-        AssertExpiresIn(response, TimeSpan.FromDays(180));
+        AssertExpiresIn(response, LoginCookie.RememberMeDuration);
         _factory.Clock.Advance(TimeSpan.FromDays(30));
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/Users")).StatusCode);
     }
 
-    [Fact]
-    public async Task HuskMigFraFoer_Med8Timer_FaarDe180DageVedNaesteBrug()
+    // Cookies med "Husk mig" fra før step 31 (8 timer) og fra step 31 (180 dage) får den nuværende levetid ved næste brug.
+    [Theory]
+    [InlineData(8)]
+    [InlineData(180 * 24)]
+    public async Task HuskMigFraFoer_FaarDenNyeLevetidVedNaesteBrug(int oldLifetimeHours)
     {
         var email = await CreateUserAsync();
         var user = (await _factory.WithServiceAsync<web.Repositories.Users.Interfaces.IUserRepository, web.Repositories.Users.Dtos.UserDto?>(
             r => r.ValidateCredentialsAsync(email, WebAppFactory.UserPassword)))!;
 
-        // En cookie som før step 31: vedvarende, men kun 8 timer.
+        // En vedvarende cookie med den gamle levetid.
         var now = _factory.Clock.GetUtcNow();
         var options = _factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
             .Get(CookieAuthenticationDefaults.AuthenticationScheme);
         var ticket = new AuthenticationTicket(UserPrincipalFactory.Create(user),
-            new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now.AddHours(8) },
+            new AuthenticationProperties { IsPersistent = true, IssuedUtc = now, ExpiresUtc = now.AddHours(oldLifetimeHours) },
             CookieAuthenticationDefaults.AuthenticationScheme);
         var oldCookie = options.TicketDataFormat.Protect(ticket);
 
@@ -168,7 +189,7 @@ public partial class RememberMeTests : IClassFixture<ClockWebAppFactory>
         var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        AssertExpiresIn(response, TimeSpan.FromDays(180));
+        AssertExpiresIn(response, LoginCookie.RememberMeDuration);
     }
 
     [Fact]

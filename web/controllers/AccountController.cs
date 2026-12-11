@@ -67,7 +67,7 @@ public class AccountController(
             return View(model);
         }
 
-        // "Husk mig": 180 dage efter seneste brug, ellers en sessionscookie (step 31, LoginCookie).
+        // "Husk mig": 400 dage efter seneste brug, ellers en sessionscookie (step 31 og 32, LoginCookie).
         await LoginCookie.SignInAsync(HttpContext, user, model.RememberMe);
 
         return Url.IsLocalUrl(model.ReturnUrl) ? LocalRedirect(model.ReturnUrl) : RedirectToAction(nameof(HomeController.Index), "Home");
