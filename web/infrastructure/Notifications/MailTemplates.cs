@@ -77,6 +77,49 @@ public static partial class MailTemplates
             body.ToString());
     }
 
+    /// <summary>Kort bekræftelse til push, når brugeren selv har tilmeldt sig (step 29). Kun brugerens egne vagter.</summary>
+    public static MailText EnrollmentConfirmationPush(IReadOnlyList<MailShiftLine> shifts) => shifts.Count == 1
+        ? new MailText("Du er tilmeldt en vagt", $"{shifts[0].ShortText}.")
+        : new MailText($"Du er tilmeldt {shifts.Count} vagter", $"{JoinTitles(shifts)}. Se dem under Mine vagter.");
+
+    /// <summary>Administratoren har sat brugeren på en vagt (step 29). Kun brugerens egen vagt.</summary>
+    public static MailText AssignedByAdmin(MailShiftLine shift, string? link)
+    {
+        var body = $"Administratoren har sat dig på denne vagt:\n\n• {shift.Title} – {shift.EventName}\n  {shift.When}\n  {shift.Location}\n\n" +
+                   "Vagten er låst. Kan du alligevel ikke, så kontakt administratoren.";
+        if (link is not null)
+        {
+            body += $"\n\nSe vagten:\n{link}";
+        }
+
+        return new MailText($"Du er sat på en vagt: {shift.Title}", body);
+    }
+
+    public static MailText AssignedByAdminPush(MailShiftLine shift) =>
+        new("Du er sat på en vagt", $"{shift.ShortText}.");
+
+    /// <summary>Administratoren har fjernet brugeren fra en vagt (step 29). Kun brugerens egen vagt.</summary>
+    public static MailText RemovedByAdmin(MailShiftLine shift, string? link)
+    {
+        var body = $"Administratoren har fjernet dig fra denne vagt:\n\n• {shift.Title} – {shift.EventName}\n  {shift.When}\n  {shift.Location}\n\n" +
+                   "Du skal ikke møde op til vagten.";
+        if (link is not null)
+        {
+            body += $"\n\nSe dine vagter:\n{link}";
+        }
+
+        return new MailText($"Du er fjernet fra en vagt: {shift.Title}", body);
+    }
+
+    public static MailText RemovedByAdminPush(MailShiftLine shift) =>
+        new("Du er fjernet fra en vagt", $"{shift.ShortText}. Du skal ikke møde op.");
+
+    /// <summary>"Kagebod, Grill og Kaffe".</summary>
+    private static string JoinTitles(IReadOnlyList<MailShiftLine> shifts) =>
+        shifts.Count == 1
+            ? shifts[0].Title
+            : $"{string.Join(", ", shifts.Take(shifts.Count - 1).Select(x => x.Title))} og {shifts[^1].Title}";
+
     public static MailText ShiftsOpened(string eventName, int count, string? link)
     {
         var body = $"Der er åbnet for tilmelding til {count} {(count == 1 ? "vagt" : "vagter")} til {eventName}. Pladserne fordeles efter først-til-mølle.";

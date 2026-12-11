@@ -9,7 +9,10 @@ using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Notifications.Dtos;
 using web.Repositories.Notifications.Interfaces;
 using web.Repositories.Profiles.Interfaces;
+using web.Repositories.PushSubscriptions.Interfaces;
 using web.Repositories.Shifts.Interfaces;
+using web.Services.Mail.Interfaces;
+using web.Services.Push.Interfaces;
 
 namespace web.Managers.Enrollment;
 
@@ -19,6 +22,9 @@ public class EnrollmentManager(
     IProfileRepository profileRepository,
     IShiftUpdatesNotifier notifier,
     INotificationRepository notificationRepository,
+    IPushSubscriptionRepository pushSubscriptionRepository,
+    IPushService pushService,
+    IMailService mailService,
     NotificationSignal notificationSignal,
     AppLinks appLinks) : IEnrollmentManager
 {
@@ -89,10 +95,17 @@ public class EnrollmentManager(
         return new EnrollResultDto { Status = EnrollStatus.Success, CreatedShiftIds = result.CreatedShiftIds };
     }
 
-    /// <summary>Bekræftelsesmail med de vagter, brugeren netop er tilmeldt (kun egne vagter, dansk tid). Sendes via køen.</summary>
+    /// <summary>
+    /// Bekræftelse med de vagter, brugeren netop er tilmeldt (kun egne vagter, dansk tid). Sendes via køen på de kanaler,
+    /// brugeren selv har valgt (step 29): push, hvis push er slået til på mindst én enhed, og e-mail, hvis E-mail-beskeder er slået til.
+    /// </summary>
     private async Task QueueConfirmationAsync(Guid userId, IReadOnlyCollection<Guid> shiftIds, CancellationToken cancellationToken)
     {
-        if (!await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken))
+        var push = await pushService.GetPublicKeyAsync(cancellationToken) is not null &&
+                   (await pushSubscriptionRepository.GetByUserIdAsync(userId, cancellationToken)).Count > 0;
+        var email = await mailService.IsConfiguredAsync(cancellationToken) &&
+                    await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken);
+        if (!push && !email)
         {
             return;
         }
@@ -100,19 +113,38 @@ public class EnrollmentManager(
         var lines = (await assignmentRepository.GetActiveForUserAsync(userId, cancellationToken))
             .Where(x => shiftIds.Contains(x.ShiftId))
             .OrderBy(x => x.StartUtc)
-            .Select(x => new MailShiftLine(x.Title, x.EventName,
-                $"{x.StartUtc.ToDanishDateText()} kl. {DateTimeExtensions.ToDanishTimeRangeText(x.StartUtc, x.EndUtc)}", x.EventLocation))
+            .Select(x => MailShiftLine.Create(x.Title, x.EventName, x.StartUtc, x.EndUtc, x.EventLocation))
             .ToList();
         if (lines.Count == 0)
         {
             return;
         }
 
-        var link = appLinks.TryAbsolute("/MyShifts");
-        var mail = MailTemplates.EnrollmentConfirmation(lines, link);
-        await notificationRepository.CreateManyAsync(
-        [
-            new CreateNotificationDto
+        const string path = "/MyShifts";
+        var batch = Guid.NewGuid();
+        var now = DateTime.UtcNow;
+        var items = new List<CreateNotificationDto>();
+        if (push)
+        {
+            var text = MailTemplates.EnrollmentConfirmationPush(lines);
+            items.Add(new CreateNotificationDto
+            {
+                UserId = userId,
+                Channel = NotificationChannel.Push,
+                Kind = NotificationKinds.EnrollmentConfirmation,
+                Title = text.Subject,
+                Body = text.Body,
+                Url = path,
+                DedupKey = $"enroll:{userId:N}:{batch:N}:push",
+                NotBeforeUtc = now
+            });
+        }
+
+        if (email)
+        {
+            var link = appLinks.TryAbsolute(path);
+            var mail = MailTemplates.EnrollmentConfirmation(lines, link);
+            items.Add(new CreateNotificationDto
             {
                 UserId = userId,
                 Channel = NotificationChannel.Email,
@@ -120,10 +152,12 @@ public class EnrollmentManager(
                 Title = mail.Subject,
                 Body = mail.Body,
                 Url = link ?? string.Empty,
-                DedupKey = $"enroll:{userId:N}:{Guid.NewGuid():N}",
-                NotBeforeUtc = DateTime.UtcNow
-            }
-        ], cancellationToken);
+                DedupKey = $"enroll:{userId:N}:{batch:N}:email",
+                NotBeforeUtc = now
+            });
+        }
+
+        await notificationRepository.CreateManyAsync(items, cancellationToken);
         notificationSignal.Notify();
     }
 

@@ -12,7 +12,7 @@ public class CreateNotificationDto
     public string Url { get; set; } = string.Empty;
     public string DedupKey { get; set; } = string.Empty;
 
-    /// <summary>Kun påmindelser: tildelingen, beskeden handler om.</summary>
+    /// <summary>Påmindelser og beskeder om administratorens tildeling/fjernelse (step 29): tildelingen, beskeden handler om.</summary>
     public Guid? AssignmentId { get; set; }
 
     /// <summary>Tidligste afsendelse (UTC).</summary>

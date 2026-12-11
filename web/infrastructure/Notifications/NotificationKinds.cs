@@ -11,6 +11,11 @@ public static class NotificationKinds
 
     /// <summary>Velkomstmail til en forælder, der har oprettet sig selv på login-siden (step 26).</summary>
     public const string Welcome = "Welcome";
+    /// <summary>Administratoren har sat brugeren på en vagt (step 29).</summary>
+    public const string AssignedByAdmin = "AssignedByAdmin";
+
+    /// <summary>Administratoren har fjernet brugeren fra en vagt (step 29).</summary>
+    public const string RemovedByAdmin = "RemovedByAdmin";
     public const string Reminder48 = "Reminder48";
     public const string Reminder24 = "Reminder24";
 
@@ -24,7 +29,8 @@ public static class NotificationKinds
     {
         Invitation => "Vælg adgangskode",
         PasswordReset => "Vælg ny adgangskode",
-        EnrollmentConfirmation => "Se mine vagter",
+        EnrollmentConfirmation or RemovedByAdmin => "Se mine vagter",
+        AssignedByAdmin => "Se vagten",
         Welcome => "Log ind",
         ShiftsOpened => "Se ledige vagter",
         Reminder48 or Reminder24 => "Se vagten",

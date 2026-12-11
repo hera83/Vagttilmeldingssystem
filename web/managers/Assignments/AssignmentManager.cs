@@ -1,12 +1,20 @@
 using web.Data.Models;
+using web.Extensions;
+using web.Infrastructure.Notifications;
 using web.Infrastructure.Realtime;
 using web.Managers.Assignments.Dtos;
 using web.Managers.Assignments.Interfaces;
 using web.Repositories.Assignments.Dtos;
 using web.Repositories.Assignments.Interfaces;
 using web.Repositories.Events.Interfaces;
+using web.Repositories.Notifications.Dtos;
+using web.Repositories.Notifications.Interfaces;
+using web.Repositories.Profiles.Interfaces;
+using web.Repositories.PushSubscriptions.Interfaces;
 using web.Repositories.Shifts.Interfaces;
 using web.Repositories.Users.Interfaces;
+using web.Services.Mail.Interfaces;
+using web.Services.Push.Interfaces;
 
 namespace web.Managers.Assignments;
 
@@ -15,7 +23,15 @@ public class AssignmentManager(
     IEventRepository eventRepository,
     IUserRepository userRepository,
     IAssignmentRepository assignmentRepository,
-    IShiftUpdatesNotifier notifier) : IAssignmentManager
+    IShiftUpdatesNotifier notifier,
+    INotificationRepository notificationRepository,
+    IPushSubscriptionRepository pushSubscriptionRepository,
+    IProfileRepository profileRepository,
+    IPushService pushService,
+    IMailService mailService,
+    AppLinks appLinks,
+    NotificationSignal notificationSignal,
+    TimeProvider timeProvider) : IAssignmentManager
 {
     public const int MaxCandidates = 50;
 
@@ -90,6 +106,11 @@ public class AssignmentManager(
         if (result.Succeeded)
         {
             await PublishAsync(shiftId, userId, cancellationToken);
+            if (userId != assignedByUserId)
+            {
+                await QueueAssignedAsync(shiftId, userId, cancellationToken);
+            }
+
             return AssignUserResult.Success;
         }
 
@@ -116,6 +137,11 @@ public class AssignmentManager(
         }
 
         await PublishAsync(shiftId, assignment.UserId, cancellationToken);
+        if (assignment.UserId != removedByUserId)
+        {
+            await QueueRemovedAsync(shiftId, assignmentId, assignment.UserId, cancellationToken);
+        }
+
         return UnassignResult.Success;
     }
 
@@ -135,5 +161,88 @@ public class AssignmentManager(
             IsPublic = shift.Status == ShiftStatus.Open,
             AffectedUserIds = [userId]
         }, cancellationToken);
+    }
+
+    // Beskeder til brugeren (step 29), efter commit. Kun til den berørte bruger og kun om brugerens egen vagt (også kladder,
+    // som brugeren i forvejen ser under Mine vagter, krav K11). Ingen besked om vagter, der er slut.
+
+    private async Task QueueAssignedAsync(Guid shiftId, Guid userId, CancellationToken cancellationToken)
+    {
+        var mine = await assignmentRepository.GetActiveForUserAndShiftAsync(userId, shiftId, cancellationToken);
+        if (mine is null || mine.EndUtc <= timeProvider.GetUtcNow().UtcDateTime)
+        {
+            return;
+        }
+
+        var shift = MailShiftLine.Create(mine.Title, mine.EventName, mine.StartUtc, mine.EndUtc, mine.EventLocation);
+        var path = $"/MyShifts/Details/{shiftId}";
+        await QueueAsync(userId, mine.AssignmentId, NotificationKinds.AssignedByAdmin, path,
+            MailTemplates.AssignedByAdminPush(shift), MailTemplates.AssignedByAdmin(shift, appLinks.TryAbsolute(path)),
+            $"assigned:{mine.AssignmentId:N}", cancellationToken);
+    }
+
+    private async Task QueueRemovedAsync(Guid shiftId, Guid assignmentId, Guid userId, CancellationToken cancellationToken)
+    {
+        var shift = await shiftRepository.GetByIdAsync(shiftId, cancellationToken);
+        var item = shift is null ? null : await eventRepository.GetByIdAsync(shift.EventId, cancellationToken);
+        if (shift is null || item is null || shift.EndUtc <= timeProvider.GetUtcNow().UtcDateTime)
+        {
+            return;
+        }
+
+        var line = MailShiftLine.Create(shift.Title, item.Name, shift.StartUtc, shift.EndUtc, item.Location);
+        // Måneden med vagten i Mine vagter (vagtens egen side findes ikke længere for brugeren).
+        var path = $"/MyShifts?month={shift.StartUtc.ToDanishTime():yyyy-MM}";
+        await QueueAsync(userId, assignmentId, NotificationKinds.RemovedByAdmin, path,
+            MailTemplates.RemovedByAdminPush(line), MailTemplates.RemovedByAdmin(line, appLinks.TryAbsolute(path)),
+            $"removed:{assignmentId:N}", cancellationToken);
+    }
+
+    /// <summary>
+    /// Lægger beskeden i køen på de kanaler, brugeren selv har valgt (som påmindelserne): push, hvis push er slået til på
+    /// mindst én enhed, og e-mail, hvis E-mail-beskeder er slået til. Ingen af dem = ingen besked. Deaktiverede får intet.
+    /// </summary>
+    private async Task QueueAsync(Guid userId, Guid assignmentId, string kind, string path, MailText push, MailText mail,
+        string dedupPrefix, CancellationToken cancellationToken)
+    {
+        if (await userRepository.GetByIdAsync(userId, cancellationToken) is not { IsActive: true })
+        {
+            return;
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+        var items = new List<CreateNotificationDto>();
+        if (await pushService.GetPublicKeyAsync(cancellationToken) is not null &&
+            (await pushSubscriptionRepository.GetByUserIdAsync(userId, cancellationToken)).Count > 0)
+        {
+            items.Add(Create(NotificationChannel.Push, push, path, "push"));
+        }
+
+        if (await mailService.IsConfiguredAsync(cancellationToken) &&
+            await profileRepository.GetEmailNotificationsAsync(userId, cancellationToken))
+        {
+            items.Add(Create(NotificationChannel.Email, mail, appLinks.TryAbsolute(path) ?? string.Empty, "email"));
+        }
+
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        await notificationRepository.CreateManyAsync(items, cancellationToken);
+        notificationSignal.Notify();
+
+        CreateNotificationDto Create(NotificationChannel channel, MailText text, string url, string suffix) => new()
+        {
+            UserId = userId,
+            Channel = channel,
+            Kind = kind,
+            Title = text.Subject,
+            Body = text.Body,
+            Url = url,
+            DedupKey = $"{dedupPrefix}:{suffix}",
+            AssignmentId = assignmentId,
+            NotBeforeUtc = now
+        };
     }
 }

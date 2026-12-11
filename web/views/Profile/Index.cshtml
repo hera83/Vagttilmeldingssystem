@@ -57,14 +57,14 @@
                 <span class="card-icon"><icon name="bell" /></span>
                 <div>
                     <h2 id="notify-title">Påmindelser og meddelelser</h2>
-                    <p>Vælg, hvordan du vil have besked om nye vagter.</p>
+                    <p>Vælg, hvordan du vil have besked om nye vagter og om dine egne vagter.</p>
                 </div>
             </div>
             <div class="setting-row">
                 <span class="card-icon"><icon name="smartphone" /></span>
                 <div class="setting-main">
                     <strong>Push-beskeder på denne enhed</strong>
-                    <span class="muted small">Få besked, når der åbnes for tilmelding til nye vagter – også når appen er lukket.</span>
+                    <span class="muted small">Få besked, når der åbnes for nye vagter, når du bliver tilmeldt, sat på eller fjernet fra en vagt, og før dine vagter – også når appen er lukket.</span>
                     <span class="badge badge-neutral" data-push-status>Kræver JavaScript</span>
                 </div>
             </div>
@@ -78,7 +78,7 @@
                 <span class="card-icon"><icon name="mail" /></span>
                 <div class="setting-main">
                     <strong>E-mail-beskeder</strong>
-                    <span class="muted small">Mails om nye vagter, bekræftelse, når du tilmelder dig, og påmindelser før dine vagter. Mails om adgangskode sendes altid.</span>
+                    <span class="muted small">Mails om nye vagter, bekræftelse, når du tilmelder dig eller administratoren sætter dig på eller fjerner dig fra en vagt, og påmindelser før dine vagter. Mails om adgangskode sendes altid.</span>
                     <span class="badge @(Model.EmailNotifications ? "badge-open" : "badge-neutral")">@(Model.EmailNotifications ? "Slået til" : "Slået fra")</span>
                 </div>
             </div>

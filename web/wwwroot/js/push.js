@@ -164,7 +164,7 @@
                 .then(subscribe)
                 .then(function () {
                     setState('on');
-                    notify('Push er slået til. Du får besked, når der åbnes for nye vagter.', 'success');
+                    notify('Push er slået til. Du får besked om nye vagter og om dine egne vagter.', 'success');
                 });
         }).catch(function () {
             setState('off');

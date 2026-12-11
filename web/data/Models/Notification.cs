@@ -23,7 +23,7 @@ public class Notification : EntityBase
     public DateTime NextAttemptAt { get; set; }
     public DateTime? SentAt { get; set; }
 
-    /// <summary>Tildelingen, en påmindelse handler om. Er den afmeldt, når beskeden skal sendes, springes den over.</summary>
+    /// <summary>Tildelingen, beskeden handler om (påmindelser og administratorens tildeling/fjernelse, step 29). En påmindelse, hvis tildeling er afmeldt, springes over.</summary>
     public Guid? AssignmentId { get; set; }
     public string? LastError { get; set; }
 }
