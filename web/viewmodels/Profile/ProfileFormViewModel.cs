@@ -32,16 +32,6 @@ public abstract class ProfileFormViewModel : IValidatableObject, IGroupChildrenF
     [Display(Name = "Trøjestørrelse")]
     public string ShirtSize { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Skriv antal væskebilletter (0, hvis du ikke ønsker nogen).")]
-    [Range(0, 50, ErrorMessage = "Væskebilletter skal være mellem {1} og {2}.")]
-    [Display(Name = "Væskebilletter")]
-    public int? DrinkTickets { get; set; }
-
-    [Required(ErrorMessage = "Vælg antal ark tivolibilletter (0, hvis du ikke ønsker nogen).")]
-    [Range(0, 2, ErrorMessage = "Du kan højst få 2 ark tivolibilletter.")]
-    [Display(Name = "Tivolibilletter (ark)")]
-    public int? TivoliSheets { get; set; }
-
     /// <summary>De grupper, brugeren er medlem af (afkrydsningerne <c>GroupIds</c>). Mindst én, flere er tilladt.</summary>
     [MinLength(1, ErrorMessage = "Vælg mindst én gruppe.")]
     [Display(Name = "Grupper")]

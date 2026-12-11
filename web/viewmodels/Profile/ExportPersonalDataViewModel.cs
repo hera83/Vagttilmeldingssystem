@@ -6,6 +6,4 @@ public class ExportPersonalDataViewModel
     public string Adresse { get; set; } = string.Empty;
     public string Telefon { get; set; } = string.Empty;
     public string Troejestoerrelse { get; set; } = string.Empty;
-    public int Vaeskebilletter { get; set; }
-    public int Tivoliark { get; set; }
 }

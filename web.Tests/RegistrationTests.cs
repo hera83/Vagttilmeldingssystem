@@ -149,13 +149,19 @@ public class RegistrationTests : IClassFixture<WebAppFactory>
         using var anonymous = _factory.CreateBrowser();
 
         var html = await anonymous.GetHtmlAsync("/Account/Register");
-        foreach (var text in new[] { "E-mail", "Gentag adgangskode", "Fulde navn", "Adresse", "Telefonnummer", "Trøjestørrelse", "Væskebilletter", "Tivolibilletter (ark)", "Barnets navn", "Grupper", group.Name })
+        foreach (var text in new[] { "E-mail", "Gentag adgangskode", "Fulde navn", "Adresse", "Telefonnummer", "Trøjestørrelse", "Barnets navn", "Grupper", group.Name })
         {
             Assert.Contains(text, html);
         }
 
         Assert.DoesNotContain("IsAdmin", html);
         Assert.DoesNotContain("medlem", html);
+
+        // Billetterne er fjernet, og størrelserne går fra S til 5XL (step 33).
+        Assert.DoesNotContain("Væskebilletter", html);
+        Assert.DoesNotContain("Tivolibilletter", html);
+        Assert.Contains("<option value=\"5XL\">5XL</option>", html);
+        Assert.DoesNotContain("<option value=\"XS\">", html);
     }
 
     [Fact]

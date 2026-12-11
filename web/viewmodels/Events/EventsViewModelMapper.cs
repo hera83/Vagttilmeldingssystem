@@ -176,10 +176,10 @@ public static class EventsViewModelMapper
 
     /// <summary>
     /// Kolonnerne i deltagerlisten (CSV). <b>Børn (gruppe)</b> erstatter <b>Barnets navn</b> og <b>Grupper</b> (step 27),
-    /// fx "Anna Hansen (6A), Peter Hansen (6B)".
+    /// fx "Anna Hansen (6A), Peter Hansen (6B)". Væskebilletter og tivoliark er fjernet (step 33).
     /// </summary>
     public static readonly string[] ParticipantColumns =
-        ["Vagt", "Dato", "Tid", "Navn", "Telefon", "E-mail", "Trøjestørrelse", "Væskebilletter", "Tivoliark", "Børn (gruppe)", "Tilmeldt"];
+        ["Vagt", "Dato", "Tid", "Navn", "Telefon", "E-mail", "Trøjestørrelse", "Børn (gruppe)", "Tilmeldt"];
 
     /// <summary>Deltagerlisten som CSV til dansk Excel (semikolon, CRLF). Kun admin.</summary>
     public static string ToParticipantsCsv(this ParticipantListDto list)
@@ -197,8 +197,6 @@ public static class EventsViewModelMapper
                 row.Phone,
                 row.Email,
                 row.ShirtSize,
-                row.DrinkTickets?.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                row.TivoliSheets?.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 string.Join(", ", row.Children.Select(x => GroupsViewModelMapper.ToChildText(x.ChildName, x.GroupName))),
                 row.Source == AssignmentSource.Self ? "Selv" : "Af administrator"
             ])).Append(CsvHelper.NewLine);

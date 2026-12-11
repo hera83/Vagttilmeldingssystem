@@ -15,8 +15,6 @@ public class ParticipantRowDto
     public string Email { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string ShirtSize { get; set; } = string.Empty;
-    public int? DrinkTickets { get; set; }
-    public int? TivoliSheets { get; set; }
 
     /// <summary>
     /// Deltagerens børn med gruppe, sorteret efter gruppenavn (step 27). Er begivenheden kun til udvalgte grupper, er det kun

@@ -94,6 +94,18 @@ public class ShiftsTests : IClassFixture<WebAppFactory>
     }
 
     [Fact]
+    public async Task TekstITalfelt_GiverDanskFejl()
+    {
+        // Flyttet fra ProfileTests (step 33), da profilen ikke længere har talfelter.
+        var ev = await CreateEventAsync(new DateOnly(2027, 6, 1));
+        using var admin = await AdminAsync();
+        var response = await PostShiftAsync(admin, ev.Id, ShiftForm("2027-06-01", capacity: "abc"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Værdien »abc« er ikke gyldig for Antal pladser.", await response.Content.ReadAsStringAsync());
+        Assert.Empty(await ShiftsOfAsync(ev.Id));
+    }
+
+    [Fact]
     public async Task DatoUdenforBegivenhedensPeriode_Afvises()
     {
         var ev = await CreateEventAsync(new DateOnly(2027, 6, 1), new DateOnly(2027, 6, 2));

@@ -366,9 +366,6 @@ namespace web.data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("DrinkTickets")
-                        .HasColumnType("INTEGER");
-
                     b.Property<bool>("EmailNotifications")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
@@ -389,9 +386,6 @@ namespace web.data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("TivoliSheets")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -403,12 +397,7 @@ namespace web.data.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Profiles", t =>
-                        {
-                            t.HasCheckConstraint("CK_Profiles_DrinkTickets", "\"DrinkTickets\" BETWEEN 0 AND 50");
-
-                            t.HasCheckConstraint("CK_Profiles_TivoliSheets", "\"TivoliSheets\" BETWEEN 0 AND 2");
-                        });
+                    b.ToTable("Profiles");
                 });
 
             modelBuilder.Entity("web.Data.Models.PushSubscription", b =>

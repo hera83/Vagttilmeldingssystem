@@ -9,7 +9,7 @@
 | Metode | Beskrivelse |
 |---|---|
 | `GetEventAsync(Guid eventId)` | Begivenheden, eller `null`. |
-| `GetParticipantsAsync(Guid eventId)` | Deltagerlisten: aktive tildelinger i begivenheden med profilens stamdata (navn, telefon, e-mail, trøjestørrelse og billetter) og forælderens børn med gruppe (`Children`, kolonnen **Børn (gruppe)**, step 27): er begivenheden kun til udvalgte grupper, kun børnene i de grupper; er den til alle, eller er forælderen valgt enkeltvis uden en af grupperne, alle børnene. Sorteret efter vagtens start. `null`, hvis begivenheden ikke findes. **Kun admin** (persondata). |
+| `GetParticipantsAsync(Guid eventId)` | Deltagerlisten: aktive tildelinger i begivenheden med profilens stamdata (navn, telefon, e-mail og trøjestørrelse) og forælderens børn med gruppe (`Children`, kolonnen **Børn (gruppe)**, step 27): er begivenheden kun til udvalgte grupper, kun børnene i de grupper; er den til alle, eller er forælderen valgt enkeltvis uden en af grupperne, alle børnene. Sorteret efter vagtens start. `null`, hvis begivenheden ikke findes. **Kun admin** (persondata). |
 | `SearchEventsAsync(EventSearchDto search)` | Begivenhederne fra søgningen med antal kladder og åbne vagter pr. begivenhed og, ved udvalgte, navnene på grupperne og brugerne (`Audience`, `null` = alle). |
 | `GetAudienceOptionsAsync()` | Alle grupper og alle aktive brugere (sorteret efter navn) til afkrydsning af målgruppen i formularerne Opret og Ret begivenhed. |
 | `CreateEventAsync(CreateEventDto dto)` | Opretter begivenheden med målgruppen (`Everyone` eller `Selected` med `GroupIds` og `UserIds`). Ingen realtid: en ny begivenhed har ingen vagter. |

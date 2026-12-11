@@ -27,8 +27,6 @@ public static class ProfileViewModelMapper
                 Address = profile.Address,
                 Phone = profile.Phone,
                 ShirtSize = profile.ShirtSize,
-                DrinkTickets = profile.DrinkTickets,
-                TivoliSheets = profile.TivoliSheets,
                 EmailNotifications = profile.EmailNotifications
             };
 
@@ -65,9 +63,7 @@ public static class ProfileViewModelMapper
         FullName = model.FullName,
         Address = model.Address,
         Phone = model.Phone,
-        ShirtSize = model.ShirtSize,
-        DrinkTickets = model.DrinkTickets ?? 0,
-        TivoliSheets = model.TivoliSheets ?? 0
+        ShirtSize = model.ShirtSize
     };
 
     private static readonly JsonSerializerOptions ExportJson = new()
@@ -94,9 +90,7 @@ public static class ProfileViewModelMapper
             FuldeNavn = dto.Profile.FullName,
             Adresse = dto.Profile.Address,
             Telefon = dto.Profile.Phone,
-            Troejestoerrelse = dto.Profile.ShirtSize,
-            Vaeskebilletter = dto.Profile.DrinkTickets,
-            Tivoliark = dto.Profile.TivoliSheets
+            Troejestoerrelse = dto.Profile.ShirtSize
         },
         EmailBeskeder = dto.EmailNotifications,
         Grupper = dto.Groups.Select(x => new ExportGroupViewModel { Gruppe = x.GroupName, BarnetsNavn = x.ChildName }).ToList(),

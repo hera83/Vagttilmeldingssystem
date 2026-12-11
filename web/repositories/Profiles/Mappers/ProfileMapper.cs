@@ -23,8 +23,6 @@ public static class ProfileMapper
         Address = x.Address,
         Phone = x.Phone,
         ShirtSize = x.ShirtSize,
-        DrinkTickets = x.DrinkTickets,
-        TivoliSheets = x.TivoliSheets,
         IsComplete = x.FullName != "" && x.Address != "" && x.Phone != "" && x.ShirtSize != "" &&
             groupMembers.Any(m => m.UserId == x.UserId) &&
             !groupMembers.Any(m => m.UserId == x.UserId && m.ChildName == ""),
@@ -45,7 +43,5 @@ public static class ProfileMapper
         entity.Address = dto.Address.Trim();
         entity.Phone = dto.Phone.Trim();
         entity.ShirtSize = dto.ShirtSize.Trim();
-        entity.DrinkTickets = dto.DrinkTickets;
-        entity.TivoliSheets = dto.TivoliSheets;
     }
 }

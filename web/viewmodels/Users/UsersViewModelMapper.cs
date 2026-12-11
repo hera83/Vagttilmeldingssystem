@@ -40,8 +40,6 @@ public static class UsersViewModelMapper
         Address = member.Profile?.Address ?? string.Empty,
         Phone = member.Profile?.Phone ?? string.Empty,
         ShirtSize = member.Profile?.ShirtSize ?? string.Empty,
-        DrinkTickets = member.Profile?.DrinkTickets ?? 0,
-        TivoliSheets = member.Profile?.TivoliSheets ?? 0,
         UpdatedText = member.Profile is null ? string.Empty : member.Profile.UpdatedAt.ToDanishDateTimeText(),
         Groups = member.Groups.ToUserGroupTagViewModels(),
         Children = member.Groups.Select(x => GroupsViewModelMapper.ToChildText(x.ChildName, x.GroupName)).ToList()

@@ -88,8 +88,7 @@ public static class TestData
         await factory.WithServiceAsync<web.Repositories.Profiles.Interfaces.IProfileRepository, web.Repositories.Profiles.Dtos.ProfileDto>(r =>
             r.SaveAsync(userId, new web.Repositories.Profiles.Dtos.SaveProfileDto
             {
-                FullName = "Test Forælder", Address = "Skolevej 1", Phone = "12345678", ShirtSize = "M",
-                DrinkTickets = 2, TivoliSheets = 1
+                FullName = "Test Forælder", Address = "Skolevej 1", Phone = "12345678", ShirtSize = "M"
             }));
     }
 

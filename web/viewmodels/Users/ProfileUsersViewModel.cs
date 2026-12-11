@@ -15,8 +15,6 @@ public class ProfileUsersViewModel
     public string Address { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string ShirtSize { get; set; } = string.Empty;
-    public int DrinkTickets { get; set; }
-    public int TivoliSheets { get; set; }
     public string UpdatedText { get; set; } = string.Empty;
 
     /// <summary>Grupperne, brugeren er medlem af (sorteret efter navn).</summary>

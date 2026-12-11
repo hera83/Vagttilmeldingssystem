@@ -6,6 +6,4 @@ public class SaveProfileDto
     public string Address { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string ShirtSize { get; set; } = string.Empty;
-    public int DrinkTickets { get; set; }
-    public int TivoliSheets { get; set; }
 }

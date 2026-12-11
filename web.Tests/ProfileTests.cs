@@ -1,5 +1,11 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using web.Data;
+using web.Data.Models;
 using web.Repositories.Profiles.Dtos;
 using web.Repositories.Profiles.Interfaces;
 using web.Tests.Infrastructure;
@@ -16,14 +22,12 @@ public class ProfileTests : IClassFixture<WebAppFactory>
     /// En gyldig profil som formularfelter. Grupperne erstatter klassen (step 24): mindst én skal med, og barnets navn står
     /// ved gruppen (step 27).
     /// </summary>
-    public static List<KeyValuePair<string, string>> ValidProfile(Guid groupId, string tivoliSheets = "1", string drinkTickets = "4", string shirtSize = "M") =>
+    public static List<KeyValuePair<string, string>> ValidProfile(Guid groupId, string shirtSize = "M") =>
     [
         new("FullName", "Mette Hansen"),
         new("Address", "Skolevænget 12, 2. th."),
         new("Phone", "+45 27 34 56 78"),
         new("ShirtSize", shirtSize),
-        new("DrinkTickets", drinkTickets),
-        new("TivoliSheets", tivoliSheets),
         .. Group(groupId, "Frederik Hansen")
     ];
 
@@ -68,60 +72,125 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         Assert.DoesNotContain("Udfyld din profil.", await client.GetHtmlAsync("/"));
     }
 
+    // Trøjestørrelser S–5XL og ingen billetter (step 33)
+
     [Theory]
-    [InlineData("0")]
-    [InlineData("1")]
-    [InlineData("2")]
-    public async Task Tivoliark_0Til2_Accepteres(string sheets)
+    [InlineData("S")]
+    [InlineData("M")]
+    [InlineData("L")]
+    [InlineData("XL")]
+    [InlineData("2XL")]
+    [InlineData("3XL")]
+    [InlineData("4XL")]
+    [InlineData("5XL")]
+    public async Task Troejestoerrelse_STil5XL_Accepteres(string size)
     {
         var (client, userId) = await NewUserAsync();
-        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), tivoliSheets: sheets));
+        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), shirtSize: size));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var profile = await _factory.WithServiceAsync<IProfileRepository, ProfileDto?>(r => r.GetByUserIdAsync(userId));
-        Assert.Equal(int.Parse(sheets), profile!.TivoliSheets);
+        Assert.Equal(size, profile!.ShirtSize);
+        Assert.True(profile.IsComplete);
     }
 
     [Theory]
-    [InlineData("3")]
-    [InlineData("-1")]
-    public async Task Tivoliark_UdenforGraensen_Afvises(string sheets)
+    [InlineData("XS")]
+    [InlineData("XXL")]
+    [InlineData("6XL")]
+    [InlineData("XXXXL")]
+    public async Task UkendtTroejestoerrelse_Afvises(string size)
     {
         var (client, userId) = await NewUserAsync();
-        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), tivoliSheets: sheets));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Du kan højst få 2 ark tivolibilletter.", await response.Content.ReadAsStringAsync());
-        Assert.Null(await _factory.WithServiceAsync<IProfileRepository, ProfileDto?>(r => r.GetByUserIdAsync(userId)));
-    }
-
-    [Fact]
-    public async Task Tivoliark3_AfvisesOgsaaAfDatabasen()
-    {
-        var user = await _factory.CreateUserAsync($"db-{Guid.NewGuid():N}@test.local");
-        await Assert.ThrowsAsync<DbUpdateException>(() =>
-            _factory.WithServiceAsync<IProfileRepository, ProfileDto>(r => r.SaveAsync(user.Id, new SaveProfileDto
-            {
-                FullName = "X", Address = "X", Phone = "12345678", ShirtSize = "M",
-                TivoliSheets = 3
-            })));
-    }
-
-    [Fact]
-    public async Task TekstITalfelt_GiverDanskFejl()
-    {
-        var (client, _) = await NewUserAsync();
-        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), drinkTickets: "abc"));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Værdien »abc« er ikke gyldig for Væskebilletter.", await response.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
-    public async Task UkendtTroejestoerrelse_Afvises()
-    {
-        var (client, userId) = await NewUserAsync();
-        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), shirtSize: "XXXXL"));
+        var response = await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), shirtSize: size));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Vælg en trøjestørrelse fra listen.", await response.Content.ReadAsStringAsync());
         Assert.Null(await _factory.WithServiceAsync<IProfileRepository, ProfileDto?>(r => r.GetByUserIdAsync(userId)));
+    }
+
+    [Fact]
+    public async Task MinProfil_ViserStoerrelserneSTil5XL_IRaekkefoelge_OgIngenBilletter()
+    {
+        var (client, _) = await NewUserAsync();
+        var html = await client.GetHtmlAsync("/Profile");
+
+        var sizes = Regex.Matches(html, "<option value=\"([^\"]+)\">\\1</option>").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], sizes);
+        Assert.DoesNotContain("Væskebilletter", html);
+        Assert.DoesNotContain("Tivolibilletter", html);
+        Assert.DoesNotContain("DrinkTickets", html);
+        Assert.DoesNotContain("TivoliSheets", html);
+    }
+
+    [Fact]
+    public async Task BilletterFindesIkkeMere_HverkenHosAdministratorenEllerIUdtraekket()
+    {
+        var (client, userId) = await NewUserAsync();
+        await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), shirtSize: "4XL"));
+
+        var json = await client.GetStringAsync("/Profile/Export");
+        Assert.Contains("\"Troejestoerrelse\": \"4XL\"", json);
+        Assert.DoesNotContain("Vaeskebilletter", json);
+        Assert.DoesNotContain("Tivoliark", json);
+        Assert.DoesNotContain("billetter", await client.GetHtmlAsync("/Home/Privacy"));
+
+        using var admin = _factory.CreateBrowser();
+        await admin.LoginAsync(WebAppFactory.AdminUserName, WebAppFactory.AdminPassword);
+        var html = await admin.GetHtmlAsync($"/Users/Profile/{userId}");
+        Assert.Contains("<dt>Trøjestørrelse</dt><dd>4XL</dd>", html);
+        Assert.DoesNotContain("billetter", html);
+    }
+
+    [Fact]
+    public async Task Migration_FjernerBilletterne_OgRetterXsOgXxl()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"migration-{Guid.NewGuid():N}.db");
+        var options = new DbContextOptionsBuilder<WebDbContext>().UseSqlite($"Data Source={path}").Options;
+        try
+        {
+            await using (var db = new WebDbContext(options))
+            {
+                // Databasen, som den så ud før step 33 (billetter og størrelserne XS–3XL).
+                await db.GetService<IMigrator>().MigrateAsync("20261211131942_IncreaseNotificationTextLengths");
+
+                string[] sizes = ["XS", "S", "M", "L", "XL", "XXL", "3XL"];
+                foreach (var size in sizes)
+                {
+                    db.Users.Add(new User { UserName = $"{size}@test.local", DisplayName = size, PasswordHash = "x" });
+                }
+                await db.SaveChangesAsync();
+
+                await db.Database.ExecuteSqlRawAsync("""
+                    INSERT INTO "Profiles" ("Id", "UserId", "FullName", "Address", "Phone", "ShirtSize", "DrinkTickets", "TivoliSheets",
+                                            "EmailNotifications", "CreatedAt", "UpdatedAt")
+                    SELECT lower(hex(randomblob(16))), "Id", "DisplayName", 'Vej 1', '12345678', "DisplayName", 4, 2,
+                           1, '2026-01-01 00:00:00', '2026-01-01 00:00:00'
+                    FROM "Users";
+                    """);
+
+                // Step 33.
+                await db.Database.MigrateAsync();
+            }
+
+            await using (var db = new WebDbContext(options))
+            {
+                var rows = await db.Profiles.AsNoTracking().OrderBy(x => x.FullName).Select(x => $"{x.FullName}→{x.ShirtSize}").ToListAsync();
+                Assert.Equal(["3XL→3XL", "L→L", "M→M", "S→S", "XL→XL", "XS→S", "XXL→2XL"], rows);
+                Assert.All(await db.Profiles.AsNoTracking().Select(x => x.ShirtSize).ToListAsync(), size => Assert.True(ShirtSizes.IsValid(size)));
+
+                var columns = await db.Database.SqlQueryRaw<string>("SELECT \"name\" AS \"Value\" FROM pragma_table_info('Profiles')").ToListAsync();
+                Assert.DoesNotContain("DrinkTickets", columns);
+                Assert.DoesNotContain("TivoliSheets", columns);
+                Assert.Contains("ShirtSize", columns);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (var file in new[] { path, path + "-wal", path + "-shm" })
+            {
+                File.Delete(file);
+            }
+        }
     }
 
     [Fact]
@@ -158,10 +227,10 @@ public class ProfileTests : IClassFixture<WebAppFactory>
         Assert.Contains("Mangler", await admin.GetHtmlAsync("/Users"));
         Assert.Contains("ikke udfyldt sin profil", await admin.GetHtmlAsync($"/Users/Profile/{userId}"));
 
-        await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), tivoliSheets: "2"));
+        await client.PostFormAsync("/Profile", "/Profile", ValidProfile(await _factory.TestGroupIdAsync(), shirtSize: "2XL"));
         var html = await admin.GetHtmlAsync($"/Users/Profile/{userId}");
         Assert.Contains("Skolevænget 12, 2. th.", html);
-        Assert.Contains("2 ark", html);
+        Assert.Contains("<dt>Trøjestørrelse</dt><dd>2XL</dd>", html);
         Assert.Contains("Udfyldt", await admin.GetHtmlAsync("/Users"));
     }
 

@@ -286,8 +286,6 @@ public class PlanningManager(
                     Email = x.UserName,
                     Phone = profile?.Phone ?? string.Empty,
                     ShirtSize = profile?.ShirtSize ?? string.Empty,
-                    DrinkTickets = profile?.DrinkTickets,
-                    TivoliSheets = profile?.TivoliSheets,
                     Children = ChildrenInEvent(groups[x.UserId], eventGroupIds),
                     Source = x.Source
                 };

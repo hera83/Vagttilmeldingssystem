@@ -141,8 +141,7 @@ public class DashboardTests : IClassFixture<WebAppFactory>
             r.SetUserGroupsAsync(user.Id, TestData.Groups((groupA.Id, "Bo Åby"), (groupB.Id, "=HYPERLINK(\"x\")"))));
         await _factory.WithServiceAsync<IProfileRepository, ProfileDto>(r => r.SaveAsync(user.Id, new SaveProfileDto
         {
-            FullName = "Søren Ærø-Åby", Address = "Skolevej 1", Phone = "+45 12 34 56 78", ShirtSize = "XL",
-            DrinkTickets = 4, TivoliSheets = 2
+            FullName = "Søren Ærø-Åby", Address = "Skolevej 1", Phone = "+45 12 34 56 78", ShirtSize = "4XL"
         }));
         using var browser = _factory.CreateBrowser();
         await browser.LoginAsync(user.UserName, WebAppFactory.UserPassword);
@@ -157,11 +156,11 @@ public class DashboardTests : IClassFixture<WebAppFactory>
         var bytes = await response.Content.ReadAsByteArrayAsync();
         Assert.Equal(Encoding.UTF8.GetPreamble(), bytes[..3]);
         var lines = Encoding.UTF8.GetString(bytes[3..]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("Vagt;Dato;Tid;Navn;Telefon;E-mail;Trøjestørrelse;Væskebilletter;Tivoliark;Børn (gruppe);Tilmeldt", lines[0]);
+        Assert.Equal("Vagt;Dato;Tid;Navn;Telefon;E-mail;Trøjestørrelse;Børn (gruppe);Tilmeldt", lines[0]);
         var row = Assert.Single(lines[1..]);
         Assert.StartsWith("\"Bod; kage \"\"special\"\"\";", row);
         // Børn med gruppe sorteret efter gruppen; cellen starter med = og får ' foran (CSV-injection).
-        Assert.Contains(";Søren Ærø-Åby;'+45 12 34 56 78;" + user.UserName + ";XL;4;2;\"'=HYPERLINK(\"\"x\"\") (CSV 6A), Bo Åby (CSV 9B)\";Selv", row);
+        Assert.Contains(";Søren Ærø-Åby;'+45 12 34 56 78;" + user.UserName + ";4XL;\"'=HYPERLINK(\"\"x\"\") (CSV 6A), Bo Åby (CSV 9B)\";Selv", row);
     }
 
     [Fact]

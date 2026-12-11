@@ -7,8 +7,6 @@ public class ProfileDto
     public string Address { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string ShirtSize { get; set; } = string.Empty;
-    public int DrinkTickets { get; set; }
-    public int TivoliSheets { get; set; }
 
     /// <summary>
     /// Alle påkrævede felter er udfyldt, brugeren er medlem af mindst én gruppe, og hver gruppe har barnets navn

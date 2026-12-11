@@ -62,8 +62,6 @@
             <dt>Telefonnummer</dt><dd>@Model.Phone</dd>
             <dt>E-mail</dt><dd>@Model.UserName</dd>
             <dt>Trøjestørrelse</dt><dd>@Model.ShirtSize</dd>
-            <dt>Væskebilletter</dt><dd>@Model.DrinkTickets stk.</dd>
-            <dt>Tivolibilletter</dt><dd>@Model.TivoliSheets ark</dd>
             <dt>Børn (gruppe)</dt><dd>@(Model.Children.Count == 0 ? "Ingen grupper (skal vælges på Min profil)" : string.Join(", ", Model.Children))</dd>
         </dl>
     }

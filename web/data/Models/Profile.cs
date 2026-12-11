@@ -11,12 +11,6 @@ public class Profile : EntityBase
     /// <summary>En af værdierne i ShirtSizes.All.</summary>
     public string ShirtSize { get; set; } = string.Empty;
 
-    /// <summary>Antal væskebilletter (stk.), 0–50.</summary>
-    public int DrinkTickets { get; set; }
-
-    /// <summary>Antal ark tivolibilletter, 0–2.</summary>
-    public int TivoliSheets { get; set; }
-
     /// <summary>E-mails om frigivelser, bekræftelser og påmindelser. Invitation og nulstilling sendes altid.</summary>
     public bool EmailNotifications { get; set; } = true;
 }

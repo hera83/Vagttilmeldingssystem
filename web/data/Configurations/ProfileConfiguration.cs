@@ -8,13 +8,6 @@ public class ProfileConfiguration : IEntityTypeConfiguration<Profile>
 {
     public void Configure(EntityTypeBuilder<Profile> builder)
     {
-        builder.ToTable(t =>
-        {
-            // Tivolibilletter: højst 2 ark (krav K04). Håndhæves også af databasen.
-            t.HasCheckConstraint("CK_Profiles_TivoliSheets", "\"TivoliSheets\" BETWEEN 0 AND 2");
-            t.HasCheckConstraint("CK_Profiles_DrinkTickets", "\"DrinkTickets\" BETWEEN 0 AND 50");
-        });
-
         builder.Property(x => x.FullName).HasMaxLength(200);
         builder.Property(x => x.Address).HasMaxLength(300);
         builder.Property(x => x.Phone).HasMaxLength(30);
